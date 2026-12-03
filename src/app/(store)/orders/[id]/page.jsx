@@ -1,1 +1,1 @@
-export { default } from "@/components/pages/store/orders/[id]/OrderDetailPage";
+export { default } from "@/features/shop/orders/[id]/OrderDetailPage";

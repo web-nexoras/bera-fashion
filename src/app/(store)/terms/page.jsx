@@ -1,3 +1,3 @@
-export { default } from "@/components/pages/store/terms/TermsPage";
+export { default } from "@/features/shop/terms/TermsPage";
 
 export const dynamic = "force-static";

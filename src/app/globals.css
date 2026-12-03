@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #fdf2f6;
-  --color-brand-100: #fbe5ed;
-  --color-brand-200: #f5c6d8;
-  --color-brand-300: #ec9cba;
-  --color-brand-400: #de6793;
-  --color-brand-500: #c73d70;
-  --color-brand-600: #a92659;
-  --color-brand-700: #7a1f3d;
-  --color-brand-800: #641931;
-  --color-brand-900: #4d1327;
-  --color-brand-950: #2c0916;
+  --color-brand-50: #fdf4f6;
+  --color-brand-100: #fbe8ee;
+  --color-brand-200: #f6ceda;
+  --color-brand-300: #eda7be;
+  --color-brand-400: #df779a;
+  --color-brand-500: #c84f79;
+  --color-brand-600: #ab3760;
+  --color-brand-700: #8c2d4c;
+  --color-brand-800: #73233d;
+  --color-brand-900: #5b1b30;
+  --color-brand-950: #3d1220;
 
   --color-gold-100: #fbf4dd;
   --color-gold-300: #e6ce7a;
@@ -29,11 +29,11 @@
   --color-ink-800: #2b2b35;
   --color-ink-900: #1b1b23;
 
-  --color-canvas: #fbfafb;
+  --color-canvas: #fcfaf9;
   --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
-  --shadow-soft: 0 12px 36px -16px rgb(44 9 23 / 0.22);
-  --shadow-lift: 0 24px 60px -20px rgb(44 9 23 / 0.34);
-  --shadow-3d: 0 20px 45px -15px rgb(44 9 23 / 0.32), 0 8px 16px -8px rgb(122 31 61 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.18);
+  --shadow-soft: 0 12px 36px -16px rgb(91 27 48 / 0.14);
+  --shadow-lift: 0 24px 60px -20px rgb(91 27 48 / 0.22);
+  --shadow-3d: 0 20px 45px -15px rgb(91 27 48 / 0.2), 0 8px 16px -8px rgb(140 45 76 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.24);
   --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-float: float-slow 5.5s ease-in-out infinite;
   --animate-marquee: marquee 26s linear infinite;
@@ -69,13 +69,17 @@
 @layer base {
   * { border-color: var(--color-ink-200); }
 
-  html { scroll-behavior: smooth; }
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
 
   body {
     background: var(--color-canvas);
     color: var(--color-ink-800);
     font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 
   ::selection { background: var(--color-brand-200); color: var(--color-brand-950); }
@@ -116,7 +120,8 @@
 }
 
 @utility btn-3d {
-  box-shadow: 0 10px 24px -10px rgb(122 31 61 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, background-color 220ms ease;
+  box-shadow: 0 10px 24px -10px rgb(140 45 76 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.26);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
   &:hover {
     transform: translateY(-2px);

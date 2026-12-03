@@ -28,12 +28,13 @@ const groups = [
         title: "Company",
         links: [
             { label: "Our story", href: "/about" },
+            { label: "Journal & blog", href: "/blog" },
             { label: "Contact us", href: "/contact" },
         ],
     },
 ];
 export function StoreFooter() {
-    return (<footer className="mt-20 bg-brand-950 text-white">
+    return (<footer className="mt-20 bg-gradient-to-b from-brand-900 to-brand-950 text-white">
       <div className="container-x grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-2">
           <Logo light/>

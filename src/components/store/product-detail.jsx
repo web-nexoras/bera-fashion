@@ -12,27 +12,29 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity";
 import { addToWishlist, removeFromWishlist } from "@/api/wishlist.js";
-import { cn, discountPercent, formatBDT, mainImage, productPrice } from "@/lib/utils";
+import { cn, discountPercent, formatBDT, mainImage, productPrice, safeImageSrc } from "@/lib/utils";
 export function ProductDetail({ product }) {
     const router = useRouter();
     const { isAuthenticated } = useAuth();
     const { addItem } = useCart();
+    const variantList = product.variants ?? [];
+    const averageRating = Number(product.averageRating ?? 0);
     const images = product.images?.length
         ? product.images
         : [{ url: mainImage(product.images), alt: product.name, isMain: true }];
-    const colorOptions = Array.from(product.variants
+    const colorOptions = Array.from(variantList
         .reduce((map, variant) => {
         const name = variant.color ?? "Default";
         if (!map.has(name))
-            map.set(name, { name, code: variant.colorCode ?? "#7a1f3d" });
+            map.set(name, { name, code: variant.colorCode ?? "#8c2d4c" });
         return map;
     }, new Map())
         .values());
     const [activeImage, setActiveImage] = useState(0);
     const [selectedColor, setSelectedColor] = useState(colorOptions[0]?.name ?? "Default");
-    const selectedColorCode = colorOptions.find((color) => color.name === selectedColor)?.code ?? "#7a1f3d";
+    const selectedColorCode = colorOptions.find((color) => color.name === selectedColor)?.code ?? "#8c2d4c";
     const colorWashOpacity = selectedColor.toLowerCase() === "ivory" ? 0.22 : 0.3;
-    const availableVariants = product.variants.filter((variant) => (variant.color ?? "Default") === selectedColor && variant.isActive);
+    const availableVariants = variantList.filter((variant) => (variant.color ?? "Default") === selectedColor && variant.isActive);
     const sizeOptions = Array.from(new Set(availableVariants.map((variant) => variant.size ?? "One Size")));
     const [selectedSize, setSelectedSize] = useState(sizeOptions[0] ?? "");
     const [quantity, setQuantity] = useState(1);
@@ -50,7 +52,7 @@ export function ProductDetail({ product }) {
     const categoryName = typeof product.category === "object" ? product.category.name : "Collection";
     const brandName = typeof product.brand === "object" ? product.brand?.name : undefined;
     const changeColor = (name) => {
-        const variants = product.variants.filter((variant) => (variant.color ?? "Default") === name && variant.isActive);
+        const variants = variantList.filter((variant) => (variant.color ?? "Default") === name && variant.isActive);
         const colorIndex = colorOptions.findIndex((color) => color.name === name);
         setSelectedColor(name);
         if (colorIndex >= 0 && images.length > 1)
@@ -134,7 +136,7 @@ export function ProductDetail({ product }) {
       {/* Gallery */}
       <div className="animate-fade-up">
         <div className="surface relative aspect-4/5 overflow-hidden p-0">
-          <Image src={images[activeImage]?.url ?? mainImage(product.images)} alt={`${product.name} in ${selectedColor}${images[activeImage]?.alt ? ` — ${images[activeImage].alt}` : ""}`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover"/>
+          <Image src={safeImageSrc(images[activeImage]?.url ?? mainImage(product.images))} alt={`${product.name} in ${selectedColor}${images[activeImage]?.alt ? ` — ${images[activeImage].alt}` : ""}`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover"/>
           <div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-color" style={{ backgroundColor: selectedColorCode, opacity: colorWashOpacity }}/>
           <div className="absolute left-4 top-4 flex flex-col gap-1.5">
             {discount > 0 && <Badge tone="danger">-{discount}%</Badge>}
@@ -146,7 +148,7 @@ export function ProductDetail({ product }) {
             {images.map((image, index) => (<button key={`${image.url}-${index}`} type="button" onClick={() => setActiveImage(index)} aria-label={`View image ${index + 1}`} className={cn("relative size-20 overflow-hidden rounded-xl border-2 transition-all sm:size-24", activeImage === index
                     ? "border-brand-700 shadow-soft"
                     : "border-transparent opacity-70 hover:opacity-100")}>
-                <Image src={image.url} alt={image.alt ?? product.name} fill sizes="96px" className="object-cover"/>
+                <Image src={safeImageSrc(image.url)} alt={image.alt ?? product.name} fill sizes="96px" className="object-cover"/>
               </button>))}
           </div>)}
       </div>
@@ -169,14 +171,14 @@ export function ProductDetail({ product }) {
 
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-1">
-            {Array.from({ length: 5 }, (_, index) => (<Star key={index} className={cn("size-4", index < Math.round(product.averageRating)
+            {Array.from({ length: 5 }, (_, index) => (<Star key={index} className={cn("size-4", index < Math.round(averageRating)
                 ? "fill-gold-500 text-gold-500"
                 : "text-ink-200")}/>))}
-            <span className="ml-1.5 text-sm font-bold text-ink-800">{product.averageRating.toFixed(1)}</span>
+            <span className="ml-1.5 text-sm font-bold text-ink-800">{averageRating.toFixed(1)}</span>
             <span className="text-xs text-ink-400">({product.reviewCount ?? 0} reviews)</span>
           </div>
           <span className="h-4 w-px bg-ink-200"/>
-          <span className="text-xs text-ink-500">{product.totalSold} sold</span>
+          <span className="text-xs text-ink-500">{product.totalSold ?? 0} sold</span>
         </div>
 
         <div className="mt-6 flex flex-wrap items-baseline gap-3">

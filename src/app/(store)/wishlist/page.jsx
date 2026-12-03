@@ -1,1 +1,1 @@
-export { default } from "@/components/pages/store/wishlist/WishlistPage";
+export { default } from "@/features/shop/wishlist/WishlistPage";

@@ -1,1 +1,1 @@
-export { default } from "@/components/pages/admin/customers/AdminCustomersPage";
+export { default } from "@/features/admin-dashboard/pages/customers/AdminCustomersPage";

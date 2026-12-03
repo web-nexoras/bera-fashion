@@ -1,3 +1,3 @@
-export { default } from "@/components/pages/store/categories/CategoriesPage";
+export { default } from "@/features/shop/categories/CategoriesPage";
 
 export const revalidate = 300;

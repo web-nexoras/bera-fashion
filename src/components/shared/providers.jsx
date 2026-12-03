@@ -3,6 +3,7 @@ import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/features/auth/context/AuthContext.jsx";
+import { CartProvider } from "@/features/cart/context/CartContext.jsx";
 export function Providers({ children }) {
     const [queryClient] = useState(() => new QueryClient({
         defaultOptions: {
@@ -15,7 +16,9 @@ export function Providers({ children }) {
     }));
     return (<QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {children}
+        <CartProvider>
+          {children}
+        </CartProvider>
         <Toaster position="top-right" closeButton toastOptions={{
             classNames: {
                 toast: "!rounded-xl !border !border-brand-700 !bg-brand-950 !text-white !shadow-lift",

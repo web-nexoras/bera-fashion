@@ -1,3 +1,3 @@
-export { default } from "@/components/pages/store/privacy/PrivacyPage";
+export { default } from "@/features/shop/privacy/PrivacyPage";
 
 export const dynamic = "force-static";

@@ -22,7 +22,7 @@ const highlights = [
 export default function AuthLayout({ children }) {
     return (<div className="min-h-screen bg-canvas lg:grid lg:grid-cols-[46%_54%]">
       {/* Brand panel */}
-      <aside className="relative hidden overflow-hidden bg-brand-900 px-12 py-12 text-white lg:flex lg:flex-col xl:px-16">
+      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-800 via-brand-900 to-brand-950 px-12 py-12 text-white lg:flex lg:flex-col xl:px-16">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(222,103,147,0.38),transparent_52%)]"/>
         <div className="pointer-events-none absolute -right-28 -top-24 size-96 rounded-full border border-white/10"/>
         <div className="pointer-events-none absolute -right-10 -top-10 size-72 rounded-full border border-white/10"/>
@@ -66,7 +66,7 @@ export default function AuthLayout({ children }) {
             <p className="font-display text-lg italic text-white/90">&ldquo;Elegance is the balance of ease and detail.&rdquo;</p>
             <p className="mt-1 text-[11px] uppercase tracking-[0.2em] text-white/75">The BERA edit</p>
           </div>
-          <span className="font-display text-4xl font-bold text-white/10">N.</span>
+          <span className="font-display text-4xl font-bold text-white/10">B.</span>
         </div>
       </aside>
 

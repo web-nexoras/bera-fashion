@@ -1,1 +1,1 @@
-export { default } from "@/components/pages/account/profile/AccountProfilePage";
+export { default } from "@/features/user-dashboard/pages/profile/AccountProfilePage";

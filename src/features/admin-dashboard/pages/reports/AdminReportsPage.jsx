@@ -1,0 +1,139 @@
+"use client";
+import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { toast } from "sonner";
+import { Banknote, ClipboardList, Download, Package, TrendingUp } from "lucide-react";
+import { useAdminQuery } from "@/features/admin-dashboard/api/adminQuery";
+import { Skeleton } from "@/components/ui/feedback";
+import { StatCard } from "@/features/admin-dashboard/components/StatCard";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { PageHeading } from "@/components/ui/section-heading";
+import { MONTH_LABELS } from "@/features/admin-dashboard/data/adminDashboardData";
+import { formatBDT } from "@/lib/utils";
+
+const RevenueAreaChart = dynamic(() => import("@/features/admin-dashboard/components/Charts").then((mod) => mod.RevenueAreaChart), {
+  loading: () => <Skeleton className="h-[300px] w-full" />,
+});
+const OrdersBarChart = dynamic(() => import("@/features/admin-dashboard/components/Charts").then((mod) => mod.OrdersBarChart), {
+  loading: () => <Skeleton className="h-[300px] w-full" />,
+});
+const monthDate = (month) => {
+    const year = new Date().getFullYear();
+    const monthIndex = typeof month === "number"
+        ? month - 1
+        : MONTH_LABELS.findIndex((label) => label.toLowerCase() === String(month).slice(0, 3).toLowerCase());
+    const idx = monthIndex >= 0 ? monthIndex : 0;
+    return `${year}-${String(idx + 1).padStart(2, "0")}-01`;
+};
+export default function AdminReportsPage() {
+    const salesQuery = useAdminQuery(["admin", "reports", "monthly-sales"], "admin/dashboard/monthly-sales");
+    const inventoryQuery = useAdminQuery(["admin", "reports", "inventory"], "admin/reports/inventory");
+    const [from, setFrom] = useState("");
+    const [to, setTo] = useState("");
+    const sales = useMemo(() => {
+        const raw = Array.isArray(salesQuery.data) ? salesQuery.data : [];
+        return raw.map((row) => ({
+            ...row,
+            month: typeof row.month === "number" ? (MONTH_LABELS[row.month - 1] ?? String(row.month)) : row.month,
+        }));
+    }, [salesQuery.data]);
+    const inventory = useMemo(() => {
+        const raw = inventoryQuery.data;
+        if (!raw) return null;
+        if (!Array.isArray(raw)) return raw;
+        return {
+            totalVariants: raw.length,
+            lowStock: raw.filter((v) => v.stock > 0 && v.stock <= (v.lowStockThreshold ?? 5)).length,
+            outOfStock: raw.filter((v) => v.stock === 0).length,
+            totalValue: raw.reduce((sum, v) => sum + Number(v.price ?? 0) * Number(v.stock ?? 0), 0),
+        };
+    }, [inventoryQuery.data]);
+    const filtered = useMemo(() => (Array.isArray(sales) ? sales : []).filter((row) => {
+        const date = monthDate(row.month);
+        return (!from || date >= from) && (!to || date <= to);
+    }), [sales, from, to]);
+    const totalRevenue = filtered.reduce((sum, row) => sum + row.revenue, 0);
+    const totalOrders = filtered.reduce((sum, row) => sum + row.orders, 0);
+    const averageOrder = totalOrders ? totalRevenue / totalOrders : 0;
+    const exportCsv = () => {
+        const csv = [
+            "Month,Revenue (BDT),Orders",
+            ...filtered.map((row) => `${row.month},${row.revenue},${row.orders}`),
+        ].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `bera-sales-report-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        toast.success("Sales report exported as CSV.");
+    };
+    return (<div className="space-y-6">
+      <PageHeading title="Reports" description="Sales performance and inventory health at a glance." action={<Button onClick={exportCsv} disabled={!sales?.length}>
+            <Download className="size-4"/> Export CSV
+          </Button>}/>
+
+      <Card>
+        <CardBody className="flex flex-wrap items-end gap-4">
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-ink-700">From</label>
+            <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} className="w-44"/>
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-ink-700">To</label>
+            <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} className="w-44"/>
+          </div>
+          <div className="flex flex-wrap gap-2 pb-0.5">
+            <Badge tone="brand">{filtered.length} months in range</Badge>
+            <button onClick={() => { setFrom(""); setTo(""); }} className="text-xs font-semibold text-brand-700 hover:underline">
+              Reset range
+            </button>
+          </div>
+        </CardBody>
+      </Card>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Revenue in range" value={Array.isArray(sales) ? formatBDT(totalRevenue) : "—"} icon={<Banknote className="size-5"/>} hint="BDT · filtered period" trend="flat"/>
+        <StatCard label="Orders in range" value={Array.isArray(sales) ? totalOrders.toLocaleString("en-BD") : "—"} icon={<ClipboardList className="size-5"/>} hint="Across selected months" trend="flat"/>
+        <StatCard label="Average order value" value={Array.isArray(sales) ? formatBDT(Math.round(averageOrder)) : "—"} icon={<TrendingUp className="size-5"/>} hint="Revenue ÷ orders" trend="flat"/>
+        <StatCard label="Inventory value" value={inventory ? formatBDT(inventory.totalValue) : "—"} icon={<Package className="size-5"/>} hint="At current retail prices" trend="flat"/>
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Card>
+          <CardHeader title="Sales report" description="Revenue by month for the selected range"/>
+          <CardBody className="pt-3">
+            <RevenueAreaChart data={filtered} height={300}/>
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader title="Order volume" description="Orders placed by month"/>
+          <CardBody className="pt-3">
+            <OrdersBarChart data={filtered} height={300}/>
+          </CardBody>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader title="Inventory report" description="Snapshot of catalogue stock health"/>
+        <CardBody className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { label: "Total variants", value: inventory?.totalVariants ?? "—", note: "Across all products", tone: "text-ink-900" },
+            { label: "Low stock", value: inventory?.lowStock ?? "—", note: "Needs restocking", tone: "text-amber-600" },
+            { label: "Out of stock", value: inventory?.outOfStock ?? "—", note: "Currently unavailable", tone: "text-red-600" },
+            { label: "Stock value", value: inventory ? formatBDT(inventory.totalValue) : "—", note: "Retail valuation", tone: "text-brand-700" },
+        ].map((item) => (<div key={item.label} className="rounded-xl border border-ink-100 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-ink-500">{item.label}</p>
+              <p className={`mt-2 font-display text-2xl font-bold ${item.tone}`}>{item.value}</p>
+              <p className="mt-1 text-[11px] text-ink-400">{item.note}</p>
+            </div>))}
+        </CardBody>
+      </Card>
+    </div>);
+}

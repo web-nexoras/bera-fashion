@@ -1,1 +1,1 @@
-export { default } from "@/components/pages/auth/login/LoginPage";
+export { default } from "@/features/auth/pages/login/LoginPage";

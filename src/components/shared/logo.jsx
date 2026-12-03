@@ -1,78 +1,91 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { SITE } from "@/lib/constants";
 
 /**
- * Premium BERA FASHION 3D-faceted monogram + wordmark logo.
- * Use `light` on dark/maroon backgrounds, default on light backgrounds.
+ * Brand wordmark + luxury boutique monogram emblem for BERA FASHION.
+ * Supports compact mark mode and light/dark header contexts.
  */
 export function Logo({ href = "/", compact = false, light = false, className }) {
-  return (
-    <Link href={href} className={cn("group inline-flex items-center gap-3", className)}>
+  const strokeMain = light ? "#fdf4f6" : "#8c2d4c";
+  const strokeAccent = light ? "#e8c888" : "#c6974b";
+  const textPrimary = light ? "text-white" : "text-ink-900";
+  const textSub = light ? "text-brand-100/80" : "text-brand-700/80";
+
+  const content = (
+    <span className={cn("group inline-flex items-center gap-3 select-none", className)}>
       <span
         className={cn(
-          "relative flex size-10 items-center justify-center rounded-xl transition-all duration-300 group-hover:-translate-y-0.5 group-hover:rotate-3",
+          "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 ease-out group-hover:scale-105",
           light
-            ? "bg-gradient-to-br from-brand-700 via-brand-800 to-brand-950 ring-1 ring-gold-300/45 shadow-[0_8px_20px_-6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.2)]"
-            : "bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 ring-1 ring-brand-800/30 shadow-[0_10px_22px_-8px_rgba(122,31,61,0.55),inset_0_1px_0_rgba(255,255,255,0.25)]",
+            ? "bg-white/10 ring-1 ring-white/25 backdrop-blur-sm"
+            : "bg-gradient-to-br from-brand-50 via-white to-brand-100/70 ring-1 ring-brand-200/80 shadow-[0_8px_20px_-10px_rgba(140,45,76,0.35)]"
         )}
       >
         <svg
-          viewBox="0 0 36 36"
+          viewBox="0 0 40 40"
           fill="none"
           aria-hidden="true"
-          className="size-6 drop-shadow-sm"
+          className="h-7 w-7"
         >
-          {/* Outer faceted diamond crest */}
+          {/* Outer faceted boutique crest */}
           <path
-            d="M18 3L31 12.5L26 31H10L5 12.5L18 3Z"
-            stroke="#e6ce7a"
-            strokeWidth="1.6"
+            d="M20 3.5L33.5 11.25V28.75L20 36.5L6.5 28.75V11.25L20 3.5Z"
+            stroke={strokeAccent}
+            strokeWidth="1.25"
+          />
+          {/* Inner delicate arch */}
+          <path
+            d="M20 7.2L30.2 13.1V26.9L20 32.8L9.8 26.9V13.1L20 7.2Z"
+            stroke={strokeMain}
+            strokeOpacity="0.28"
+            strokeWidth="0.9"
+          />
+          {/* Sculpted luxury serif B monogram */}
+          <path
+            d="M15.2 13.2H21.2C23.6 13.2 25.1 14.4 25.1 16.4C25.1 18 24 19.1 22.3 19.5C24.4 19.9 25.8 21.2 25.8 23.2C25.8 25.5 24 26.9 21.2 26.9H15.2V13.2Z"
+            stroke={strokeMain}
+            strokeWidth="1.75"
             strokeLinejoin="round"
-            fill="url(#beraCrestGrad)"
-            fillOpacity="0.22"
           />
-          {/* Inner 3D facet highlight */}
           <path
-            d="M18 3L24 12.5L18 31L12 12.5L18 3Z"
-            stroke="#fbf4dd"
-            strokeOpacity="0.4"
-            strokeWidth="1"
+            d="M17.4 13.4V26.7M17.4 19.7H21.8"
+            stroke={strokeMain}
+            strokeWidth="1.5"
+            strokeLinecap="round"
           />
-          {/* Monogram B */}
-          <path
-            d="M14.2 11.5H19.2C21.1 11.5 22.3 12.5 22.3 14.1C22.3 15.3 21.6 16.2 20.5 16.6C21.9 17 22.8 18 22.8 19.5C22.8 21.4 21.4 22.6 19.2 22.6H14.2V11.5ZM16.3 15.9H18.8C19.7 15.9 20.3 15.4 20.3 14.6C20.3 13.8 19.7 13.3 18.8 13.3H16.3V15.9ZM16.3 20.8H19C20.1 20.8 20.7 20.2 20.7 19.3C20.7 18.4 20.1 17.8 19 17.8H16.3V20.8Z"
-            fill="#ffffff"
-          />
-          <defs>
-            <linearGradient id="beraCrestGrad" x1="5" y1="3" x2="31" y2="31" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#e6ce7a" />
-              <stop offset="1" stopColor="#7a1f3d" />
-            </linearGradient>
-          </defs>
+          {/* Crown atelier sparkle */}
+          <circle cx="20" cy="10.2" r="1.1" fill={strokeAccent} />
         </svg>
       </span>
 
       {!compact && (
-        <span className="leading-none">
+        <span className="flex flex-col leading-none">
           <span
             className={cn(
-              "block font-display text-xl font-bold tracking-tight transition-colors",
-              light ? "text-white" : "text-brand-800 group-hover:text-brand-700",
+              "font-display text-[1.22rem] font-semibold tracking-[0.2em] transition-colors",
+              textPrimary
             )}
           >
-            {SITE.shortName}
+            BERA
           </span>
           <span
             className={cn(
-              "mt-0.5 block text-[8px] font-bold uppercase tracking-[0.36em]",
-              light ? "text-gold-300/90" : "text-gold-700",
+              "mt-1 text-[9.5px] font-semibold uppercase tracking-[0.32em]",
+              textSub
             )}
           >
-            Fashion
+            Fashion Atelier
           </span>
         </span>
       )}
+    </span>
+  );
+
+  if (!href) return content;
+
+  return (
+    <Link href={href} aria-label="BERA Fashion Atelier home" className="inline-flex items-center">
+      {content}
     </Link>
   );
 }

@@ -34,10 +34,21 @@ export function timeAgo(value) {
         ? "—"
         : formatDistanceToNow(date, { addSuffix: true });
 }
+export function safeImageSrc(url) {
+    if (typeof url !== "string")
+        return "/images/placeholder.svg";
+    const trimmed = url.trim();
+    if (!trimmed)
+        return "/images/placeholder.svg";
+    if (trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+        return trimmed;
+    }
+    return "/images/placeholder.svg";
+}
 export function mainImage(images) {
     if (!images?.length)
         return "/images/placeholder.svg";
-    return images.find((image) => image.isMain)?.url ?? images[0].url;
+    return safeImageSrc(images.find((image) => image.isMain)?.url ?? images[0]?.url);
 }
 export function productPrice(product) {
     const active = product.variants?.filter((variant) => variant.isActive);

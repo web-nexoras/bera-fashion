@@ -23,7 +23,7 @@ export const viewport = {
     initialScale: 1,
 };
 export default function RootLayout({ children }) {
-    return (<html lang="en">
+    return (<html lang="en" data-scroll-behavior="smooth">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com"/>
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/>

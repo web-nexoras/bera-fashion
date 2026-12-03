@@ -1,5 +1,5 @@
-import { AccountSidebar } from "@/components/account/account-sidebar";
-import { AccountTopbar } from "@/components/account/account-topbar";
+import { AccountSidebar } from "@/features/user-dashboard/components/AccountSidebar";
+import { AccountTopbar } from "@/features/user-dashboard/components/AccountTopbar";
 import { requireUser } from "@/lib/auth";
 export default async function AccountLayout({ children }) {
     const session = await requireUser("/account");
@@ -13,7 +13,7 @@ export default async function AccountLayout({ children }) {
             email: initialUser.email,
             avatar: initialUser.avatar,
         }}/>
-          <main className="container-x w-full flex-1 py-8">{children}</main>
+          <main className="container-x w-full min-w-0 flex-1 py-6 sm:py-8">{children}</main>
         </div>
       </div>
     </div>);

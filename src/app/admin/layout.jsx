@@ -1,5 +1,5 @@
-import { AdminSidebar } from "@/components/admin/admin-sidebar";
-import { AdminTopbar } from "@/components/admin/admin-topbar";
+import { AdminSidebar } from "@/features/admin-dashboard/components/AdminSidebar";
+import { AdminTopbar } from "@/features/admin-dashboard/components/AdminTopbar";
 import { requireAdmin } from "@/lib/auth";
 export default async function AdminLayout({ children }) {
     await requireAdmin("/admin");

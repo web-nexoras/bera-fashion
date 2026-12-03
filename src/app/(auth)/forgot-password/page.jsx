@@ -1,1 +1,1 @@
-export { default } from "@/components/pages/auth/forgot-password/ForgotPasswordPage";
+export { default } from "@/features/auth/pages/forgot-password/ForgotPasswordPage";

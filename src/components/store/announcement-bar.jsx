@@ -21,7 +21,7 @@ export function AnnouncementBar() {
         return () => window.clearInterval(timer);
     }, [paused]);
     const slide = slides[active];
-    return (<div className="relative overflow-hidden border-b border-white/10 bg-gradient-to-r from-brand-950 via-brand-900 to-brand-950 text-white" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)} aria-roledescription="carousel" aria-label="Store announcements">
+    return (<div className="relative overflow-hidden border-b border-white/10 bg-gradient-to-r from-brand-800 via-brand-700 to-brand-800 text-white" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)} aria-roledescription="carousel" aria-label="Store announcements">
       <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold-300/60 to-transparent"/>
 
       <div className="container-x relative flex min-h-10 items-center justify-center gap-3 py-2 text-center">

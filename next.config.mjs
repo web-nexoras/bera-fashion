@@ -6,6 +6,8 @@ const nextConfig = {
         remotePatterns: [
             { protocol: "https", hostname: "res.cloudinary.com" },
             { protocol: "https", hostname: "images.unsplash.com" },
+            { protocol: "https", hostname: "wear-store.vercel.app" },
+            { protocol: "https", hostname: "**" },
         ],
     },
     experimental: {

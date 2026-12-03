@@ -14,7 +14,8 @@ export function ProductCard({ product, priority = false }) {
     const price = productPrice(product);
     const compareAt = productCompareAt(product);
     const discount = discountPercent(price, compareAt);
-    const firstVariant = product.variants.find((variant) => variant.isActive) ?? product.variants[0];
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    const firstVariant = variants.find((variant) => variant.isActive) ?? variants[0];
     const toggleFavorite = async () => {
         setFavorite((value) => !value);
         if (favorite)
@@ -31,7 +32,7 @@ export function ProductCard({ product, priority = false }) {
     };
     return (<article className="group surface overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
       <div className="relative aspect-4/5 overflow-hidden bg-brand-50">
-        <Link href={`/products/${product.slug}`}>
+        <Link href={`/products/${product.slug}`} className="relative block size-full">
           <Image src={mainImage(product.images)} alt={product.name} fill priority={priority} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" className="object-cover transition-transform duration-500 group-hover:scale-105"/>
         </Link>
         <div className="absolute left-3 top-3 flex flex-col gap-1.5">
@@ -54,7 +55,7 @@ export function ProductCard({ product, priority = false }) {
           </span>
           <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-500">
             <Star className="size-3 fill-gold-500 text-gold-500"/>
-            {product.averageRating.toFixed(1)}
+            {Number(product.averageRating ?? 0).toFixed(1)}
           </span>
         </div>
         <Link href={`/products/${product.slug}`} className="line-clamp-2 min-h-10 text-sm font-bold text-ink-800 transition-colors hover:text-brand-700">

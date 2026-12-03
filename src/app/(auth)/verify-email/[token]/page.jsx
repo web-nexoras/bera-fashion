@@ -1,1 +1,1 @@
-export { default } from "@/components/pages/auth/verify-email/[token]/VerifyEmailPage";
+export { default } from "@/features/auth/pages/verify-email/[token]/VerifyEmailPage";

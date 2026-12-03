@@ -1,1 +1,1 @@
-export { default } from "@/components/pages/auth/register/RegisterPage";
+export { default } from "@/features/auth/pages/register/RegisterPage";

@@ -9,3 +9,4 @@ export const removeCartItem = (variantId) => data(api.delete(`/cart/items/${enco
 export const applyCartCoupon = (code) => data(api.post("/cart/coupon", { code }));
 export const removeCartCoupon = () => data(api.delete("/cart/coupon"));
 export const clearCart = () => data(api.delete("/cart"));
+export const mergeCart = () => data(api.post("/cart/merge", {}));
