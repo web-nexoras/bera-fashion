@@ -1,6 +1,10 @@
 import { AdminSidebar } from "@/features/admin-dashboard/components/AdminSidebar";
 import { AdminTopbar } from "@/features/admin-dashboard/components/AdminTopbar";
 import { requireAdmin } from "@/lib/auth";
+export const metadata = {
+    title: "Admin Console",
+    robots: { index: false, follow: false },
+};
 export default async function AdminLayout({ children }) {
     await requireAdmin("/admin");
     return (<div className="min-h-screen bg-canvas">

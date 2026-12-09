@@ -2,6 +2,9 @@ import Link from "next/link";
 import { ArrowLeft, BadgeCheck, Sparkles, Truck } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { SITE } from "@/lib/constants";
+export const metadata = {
+    robots: { index: false, follow: false },
+};
 const highlights = [
     {
         icon: Sparkles,

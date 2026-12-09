@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
+import { GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton.jsx";
 import { resendOtp, verifyOtp } from "@/api/auth.js";
 import { registerSchema, sanitizePhoneInput } from "@/lib/validation";
 
@@ -346,6 +347,10 @@ function RegisterForm() {
           Sign up
         </Button>
       </form>
+
+      <div className="mt-5">
+        <GoogleAuthButton nextPath={next ?? "/account"} label="Continue with Google" />
+      </div>
 
       <p className="mt-6 text-center text-sm text-ink-500">
         Already have an account?{" "}

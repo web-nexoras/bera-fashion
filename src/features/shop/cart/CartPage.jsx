@@ -107,7 +107,7 @@ export default function CartPage() {
         </div>
 
         <div className="lg:sticky lg:top-24">
-          <OrderSummary summary={summary} appliedCoupon={cart.appliedCoupon} showCoupon onApplyCoupon={applyCoupon} onRemoveCoupon={removeCoupon} action={<ButtonLink href="/checkout" size="lg" className="w-full">
+          <OrderSummary summary={summary} items={cart.items} appliedCoupon={cart.appliedCoupon} showCoupon onApplyCoupon={applyCoupon} onRemoveCoupon={removeCoupon} action={<ButtonLink href="/checkout" size="lg" className="w-full">
                 Proceed to checkout <ArrowRight className="size-4"/>
               </ButtonLink>}/>
         </div>

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, backendUrl } from "@/lib/api/config";
+import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, invalidateBackendCache, resolvedBackendUrl } from "@/lib/api/config";
 import { decodeSession, encodeSession } from "@/lib/api/session";
 import { toEnvelope } from "@/lib/api/server";
 import {
@@ -29,7 +29,8 @@ function publicSession(payload) {
 async function callBackend(pathname, method, body, token) {
   const fullPath = pathname.startsWith("auth/") ? pathname : `auth/${pathname}`;
   try {
-    const response = await fetch(backendUrl(fullPath), {
+    const targetUrl = await resolvedBackendUrl(fullPath);
+    const response = await fetch(targetUrl, {
       method,
       headers: {
         "Content-Type": "application/json",
@@ -41,6 +42,7 @@ async function callBackend(pathname, method, body, token) {
     });
     return await toEnvelope(response);
   } catch {
+    invalidateBackendCache();
     return {
       success: false,
       message: "Authentication service is temporarily unavailable.",
@@ -61,6 +63,16 @@ export async function GET(request, context) {
       session
         ? { success: true, data: publicSession(session) }
         : { success: true, data: { user: null, isAuthenticated: false } },
+    );
+  }
+
+  if (pathname === "oauth/providers") {
+    const envelope = await callBackend("oauth/providers", "GET");
+    return NextResponse.json(
+      envelope.success
+        ? envelope
+        : { success: true, data: { google: false } },
+      { status: 200 },
     );
   }
 

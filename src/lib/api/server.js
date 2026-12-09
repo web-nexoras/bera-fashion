@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, backendUrl } from "./config";
+import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, invalidateBackendCache, resolvedBackendUrl } from "./config";
 import { decodeSession } from "./session";
 /** Serializes a Response into the uniform envelope used across the app. */
 export async function toEnvelope(response) {
@@ -28,7 +28,8 @@ export async function serverFetch(path, options = {}) {
     // Public pages can stay statically renderable without reading request cookies.
     if (!isPrivatePath && !token && !sessionId) {
         try {
-            const response = await fetch(backendUrl(path), {
+            const targetUrl = await resolvedBackendUrl(path);
+            const response = await fetch(targetUrl, {
                 ...rest,
                 headers: { "Content-Type": "application/json", ...headers },
                 body: body === undefined ? undefined : JSON.stringify(body),
@@ -38,6 +39,7 @@ export async function serverFetch(path, options = {}) {
             return await toEnvelope(response);
         }
         catch {
+            invalidateBackendCache();
             return { success: false, message: "Service is temporarily unavailable. Please try again.", data: undefined, status: 503 };
         }
     }
@@ -46,7 +48,8 @@ export async function serverFetch(path, options = {}) {
     const storedToken = token ?? session?.accessToken;
     const storedSession = sessionId ?? cookieStore.get(SESSION_ID_COOKIE)?.value;
     try {
-        const response = await fetch(backendUrl(path), {
+        const targetUrl = await resolvedBackendUrl(path);
+        const response = await fetch(targetUrl, {
             ...rest,
             headers: {
                 "Content-Type": "application/json",
@@ -61,6 +64,7 @@ export async function serverFetch(path, options = {}) {
         return await toEnvelope(response);
     }
     catch {
+        invalidateBackendCache();
         return { success: false, message: "Service is temporarily unavailable. Please try again.", data: undefined, status: 503 };
     }
 }

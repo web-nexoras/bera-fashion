@@ -1,6 +1,10 @@
 import { AccountSidebar } from "@/features/user-dashboard/components/AccountSidebar";
 import { AccountTopbar } from "@/features/user-dashboard/components/AccountTopbar";
 import { requireUser } from "@/lib/auth";
+export const metadata = {
+    title: "My Account",
+    robots: { index: false, follow: false },
+};
 export default async function AccountLayout({ children }) {
     const session = await requireUser("/account");
     const initialUser = session.user;

@@ -1,5 +1,7 @@
+import { JsonLd } from "@/components/shared/json-ld";
 import { ProductCard } from "@/components/store/product-card";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { SITE } from "@/lib/constants";
 import {
   fetchBestSellers,
   fetchFeaturedProducts,
@@ -21,8 +23,28 @@ export default async function HomePage() {
     fetchBestSellers(8),
   ]);
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const organizationJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ClothingStore",
+    name: SITE.name,
+    url: siteUrl,
+    description: SITE.description,
+    telephone: SITE.phone,
+    email: SITE.email,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "House 12, Road 7, Banani",
+      addressLocality: "Dhaka",
+      postalCode: "1213",
+      addressCountry: "BD",
+    },
+    sameAs: SITE.socials.map((s) => s.href),
+  };
+
   return (
     <>
+      <JsonLd data={organizationJsonLd} />
       <HeroSlider />
 
       <CategoryShowcase categories={categories} />

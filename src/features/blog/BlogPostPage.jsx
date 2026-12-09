@@ -2,7 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Clock3 } from "lucide-react";
+import { JsonLd } from "@/components/shared/json-ld";
 import { Badge } from "@/components/ui/badge";
+import { SITE } from "@/lib/constants";
 import { formatDate } from "@/lib/utils";
 import { fetchBlogPostBySlug } from "./api/blogApi";
 
@@ -10,8 +12,21 @@ export default async function BlogPostPage({ slug }) {
   const post = await fetchBlogPostBySlug(slug);
   if (!post) notFound();
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.publishedAt,
+    image: `${siteUrl}${post.coverImage}`,
+    author: { "@type": "Person", name: post.author },
+    publisher: { "@type": "Organization", name: SITE.name },
+  };
+
   return (
     <article className="container-x py-12 sm:py-16">
+      <JsonLd data={articleJsonLd} />
       <Link
         href="/blog"
         className="inline-flex items-center gap-2 text-xs font-semibold text-ink-500 transition-colors hover:text-brand-700"

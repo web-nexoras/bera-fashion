@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/feedback";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCategories, getCategoryBySlug, getProducts } from "@/api/products";
-import { buildQuery } from "@/lib/utils";
+import { buildQuery, safeImageSrc } from "@/lib/utils";
 export const revalidate = 300;
 export default async function CategoryPage({ params, }) {
     const { slug } = await params;
@@ -23,11 +23,11 @@ export default async function CategoryPage({ params, }) {
     const otherCategories = (categoriesEnvelope.data ?? []).filter((item) => item.slug !== slug);
     return (<>
       {/* Category hero */}
-      <section className="relative isolate overflow-hidden bg-brand-950 py-16 text-white sm:py-20">
+      <section className="relative isolate overflow-hidden bg-brand-900 py-16 text-white sm:py-20">
         {category.image && (<div className="absolute inset-0 opacity-30">
-            <Image src={category.image} alt={category.name} fill sizes="100vw" className="object-cover"/>
+            <Image src={safeImageSrc(category.image)} alt={category.name} fill sizes="100vw" className="object-cover"/>
           </div>)}
-        <div className="absolute inset-0 bg-gradient-to-r from-brand-950 via-brand-950/90 to-brand-800/35"/>
+        <div className="absolute inset-0 bg-gradient-to-r from-brand-900/95 via-brand-900/80 to-brand-800/35"/>
         <div className="container-x relative">
           <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-brand-50/60">
             <Link href="/" className="hover:text-white">Home</Link>

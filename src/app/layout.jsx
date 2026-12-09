@@ -8,12 +8,27 @@ export const metadata = {
         template: `%s | ${SITE.name}`,
     },
     description: SITE.description,
-    keywords: ["fashion", "ecommerce", "BERA", "clothing", "Bangladesh", "online shopping"],
+    keywords: [
+        "BERA Fashion",
+        "women fashion Bangladesh",
+        "skirts",
+        "palazzo",
+        "winter collection Bangladesh",
+        "men and boys clothing Dhaka",
+        "online shopping Dhaka",
+    ],
+    alternates: { canonical: "/" },
     openGraph: {
-        title: `${SITE.name} — Modern elegance`,
+        title: `${SITE.name} — ${SITE.tagline}`,
         description: SITE.description,
         type: "website",
+        locale: "en_US",
         siteName: SITE.name,
+    },
+    twitter: {
+        card: "summary_large_image",
+        title: `${SITE.name} — ${SITE.tagline}`,
+        description: SITE.description,
     },
     robots: { index: true, follow: true },
 };
@@ -23,14 +38,14 @@ export const viewport = {
     initialScale: 1,
 };
 export default function RootLayout({ children }) {
-    return (<html lang="en" data-scroll-behavior="smooth">
+    return (<html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com"/>
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/>
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- root layout is global in App Router */}
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet"/>
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>);

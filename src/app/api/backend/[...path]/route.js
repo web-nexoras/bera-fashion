@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, backendUrl } from "@/lib/api/config";
+import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, invalidateBackendCache, resolvedBackendUrl } from "@/lib/api/config";
 import { toEnvelope } from "@/lib/api/server";
 import { decodeSession, encodeSession } from "@/lib/api/session";
 export const runtime = "nodejs";
@@ -47,7 +47,8 @@ async function forward(request, context) {
     let envelope;
     let refreshedSession = null;
     const sendToBackend = async (bearerToken) => {
-        const response = await fetch(backendUrl(pathname), {
+        const targetUrl = await resolvedBackendUrl(pathname);
+        const response = await fetch(targetUrl, {
             method,
             headers: {
                 ...(!multipartBody ? { "Content-Type": "application/json" } : {}),
@@ -63,7 +64,8 @@ async function forward(request, context) {
     try {
         envelope = await sendToBackend(token);
         if (envelope.status === 401 && session?.refreshToken) {
-            const refreshResponse = await fetch(backendUrl("auth/refresh-token"), {
+            const refreshUrl = await resolvedBackendUrl("auth/refresh-token");
+            const refreshResponse = await fetch(refreshUrl, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ refreshToken: session.refreshToken }),
@@ -82,6 +84,7 @@ async function forward(request, context) {
         }
     }
     catch {
+        invalidateBackendCache();
         envelope = { success: false, message: "Service is temporarily unavailable. Please try again.", data: null, status: 503 };
     }
     const response = NextResponse.json(envelope, { status: envelope.status ?? 200 });

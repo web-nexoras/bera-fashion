@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/feedback";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
+import { GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton.jsx";
 import { resendOtp, verifyOtp } from "@/api/auth.js";
 import { loginSchema } from "@/lib/validation";
 
@@ -122,6 +123,14 @@ function LoginForm() {
         </div>
       )}
 
+      {searchParams.get("oauth_error") && (
+        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
+          {searchParams.get("oauth_error") === "google_not_configured"
+            ? "Google Sign-In is ready once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are added in BERA-BACKEND .env."
+            : decodeURIComponent(searchParams.get("oauth_error") || "Google sign-in could not be completed.")}
+        </div>
+      )}
+
       {unverifiedCredentials ? (
         <form onSubmit={handleVerifyAndLogin} className="mt-7 space-y-4 rounded-2xl border border-brand-200 bg-brand-50/50 p-5">
           <div className="flex items-start gap-3">
@@ -211,6 +220,15 @@ function LoginForm() {
             Sign in
           </Button>
         </form>
+      )}
+
+      {!unverifiedCredentials && (
+        <div className="mt-5">
+          <GoogleAuthButton
+            nextPath={safeNext(searchParams.get("next")) ?? "/account"}
+            label="Continue with Google"
+          />
+        </div>
       )}
 
       <p className="mt-7 text-center text-sm text-ink-500">
