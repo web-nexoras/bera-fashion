@@ -36,7 +36,7 @@ export function OverviewWelcomeBanner({ user }) {
           </span>
           <div>
             <p className="text-xs font-bold">{user?.name ?? "BERA Customer"}</p>
-            <p className="text-[11px] text-white/65">Member since {formatDate(user?.createdAt, "MMM yyyy")}</p>
+            <p className="text-[11px] text-white/65">Joined {formatDate(user?.createdAt, "MMM yyyy")}</p>
           </div>
         </div>
       </div>

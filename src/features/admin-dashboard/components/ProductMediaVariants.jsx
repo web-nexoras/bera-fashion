@@ -459,6 +459,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
         <form onSubmit={handleAddVariant} noValidate className="grid gap-3.5 sm:grid-cols-3">
           <Field label="Variant SKU" required error={variantErrors.sku}>
             <Input
+              name="variantSku"
               value={variantForm.sku}
               onChange={(e) => setVarField("sku", e.target.value.toUpperCase())}
               placeholder={`${product.sku}-L`}
@@ -466,6 +467,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
           </Field>
           <Field label="Size" error={variantErrors.size}>
             <Input
+              name="variantSize"
               value={variantForm.size}
               onChange={(e) => setVarField("size", e.target.value)}
               placeholder="L"
@@ -473,6 +475,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
           </Field>
           <Field label="Color" error={variantErrors.color}>
             <Input
+              name="variantColor"
               value={variantForm.color}
               onChange={(e) => setVarField("color", e.target.value)}
               placeholder="Maroon"
@@ -480,6 +483,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
           </Field>
           <Field label="Selling price (৳)" required error={variantErrors.price}>
             <NumberInput
+              name="variantPrice"
               min={0}
               allowDecimal
               placeholder="0.00"
@@ -489,6 +493,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
           </Field>
           <Field label="Regular price (৳)" error={variantErrors.regularPrice}>
             <NumberInput
+              name="variantRegularPrice"
               min={0}
               allowDecimal
               placeholder="Optional"
@@ -498,6 +503,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
           </Field>
           <Field label="Cost price (৳)" error={variantErrors.costPrice}>
             <NumberInput
+              name="variantCostPrice"
               min={0}
               allowDecimal
               placeholder="Optional"
@@ -507,6 +513,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
           </Field>
           <Field label="Stock quantity" required error={variantErrors.stock}>
             <NumberInput
+              name="variantStock"
               min={0}
               allowDecimal={false}
               placeholder="0"
@@ -516,6 +523,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
           </Field>
           <Field label="Weight (grams)" error={variantErrors.weight}>
             <NumberInput
+              name="variantWeight"
               min={0}
               allowDecimal={false}
               placeholder="Optional"

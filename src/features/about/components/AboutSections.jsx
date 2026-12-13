@@ -5,6 +5,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { ABOUT_MEDIA, ABOUT_STATS, ABOUT_VALUES } from "../data/aboutData";
 
 export function AboutStatsSection() {
+  if (!ABOUT_STATS.length) return null;
   return (
     <section className="bg-gradient-to-r from-brand-900 via-brand-800 to-brand-900 py-14 text-white">
       <div className="container-x grid grid-cols-2 gap-8 lg:grid-cols-4">

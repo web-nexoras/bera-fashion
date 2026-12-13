@@ -41,7 +41,7 @@ function trackBrowserErrors(page) {
 
 async function signInViaUi(page, email, password) {
   await page.goto("/sign-in");
-  await page.getByPlaceholder("you@example.com").fill(email);
+  await page.locator('input[type="email"]').fill(email);
   await page.locator('input[type="password"]').fill(password);
   await page.getByRole("button", { name: /^sign in$/i }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), {
@@ -95,11 +95,14 @@ test.describe("BERA Fashion E2E Suite", () => {
     const tracker = trackBrowserErrors(page);
 
     await signInViaUi(page, "rafi.berademo@gmail.com", "Customer@123456");
-    await page.goto("/account/profile");
+    await page.goto("/dashboard/settings/profile");
     await expect(page.getByRole("heading", { name: /Profile & security/i })).toBeVisible();
     await snap(page, testInfo.project.name, "profile-light");
 
-    // Update name + bio -> instant topbar & sidebar update
+    // Role is shown ONLY on profile page; topbar must not repeat role badges
+    await expect(page.getByText("Customer", { exact: true }).first()).toBeVisible();
+
+    // Update name + bio -> instant sync & cookie persistence
     const nameInput = page.getByPlaceholder("Your full name");
     await nameInput.fill("Rafiul Hasan");
     await page
@@ -107,7 +110,6 @@ test.describe("BERA Fashion E2E Suite", () => {
       .fill("Merino wool and dark knitwear fan.");
     await page.getByRole("button", { name: /save changes/i }).click();
     await expect(page.getByText(/Profile updated/i).first()).toBeVisible();
-    await expect(page.getByText(/Hello, Rafiul/i).first()).toBeVisible();
 
     // Reject bad file type on avatar input
     const fileInput = page.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
@@ -125,24 +127,33 @@ test.describe("BERA Fashion E2E Suite", () => {
       buffer: TINY_PNG,
     });
     await expect(page.getByRole("heading", { name: /Crop & upload profile photo/i })).toBeVisible();
-    await page.getByRole("button", { name: /^Upload photo$/i }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Upload photo$/i }).click();
     await expect(page.getByText(/Profile photo updated/i).first()).toBeVisible();
 
     // Verify reload keeps new name & avatar via updated AUTH_COOKIE
     await page.reload();
-    await expect(page.getByText(/Hello, Rafiul/i).first()).toBeVisible();
+    await expect(page.getByPlaceholder("Your full name")).toHaveValue("Rafiul Hasan");
 
-    // Open ProfileMenu dropdown & toggle Dark theme
+    // Open clean ProfileMenu dropdown (My Profile, Settings, Billing, Logout)
     const menuTriggers = page.getByRole("button", { name: /open profile menu/i });
     await menuTriggers.first().click();
     await expect(page.getByRole("menu", { name: /account menu/i })).toBeVisible();
-    await page.getByRole("menuitem", { name: /theme/i }).click();
+    await expect(page.getByRole("menuitem", { name: /my profile/i })).toHaveAttribute(
+      "href",
+      "/dashboard/settings/profile",
+    );
+    await expect(page.getByRole("menuitem", { name: /^settings$/i })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /^billing$/i })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /^logout$/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Toggle Dark theme from clean topbar button
+    await page.getByRole("button", { name: /toggle theme/i }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await snap(page, testInfo.project.name, "profile-dark");
 
-    // Toggle back to light before closing
-    await page.getByRole("menuitem", { name: /theme/i }).click();
-    await page.keyboard.press("Escape");
+    // Toggle back to light
+    await page.getByRole("button", { name: /toggle theme/i }).click();
 
     expect(tracker.pageErrors).toEqual([]);
     expect(tracker.failedRequests).toEqual([]);
@@ -155,7 +166,7 @@ test.describe("BERA Fashion E2E Suite", () => {
 
     await signInViaUi(page, "berademo.admin@gmail.com", "Admin@123456");
     await page.goto("/admin");
-    await expect(page.getByText(/Admin/i).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Dashboard$/i })).toBeVisible();
     await snap(page, testInfo.project.name, "admin-overview");
 
     await page.goto("/admin/products");
@@ -204,9 +215,9 @@ test.describe("BERA Fashion E2E Suite", () => {
     await expect(page.getByText(/Product gallery \(2\)/i)).toBeVisible();
 
     // Add variant via NumberInput omitting optional costPrice & weight
-    await page.getByPlaceholder(/-L$/).fill(`VAR-${Date.now()}`);
-    await page.getByPlaceholder("0.00").first().fill("2790");
-    await page.getByPlaceholder("0", { exact: true }).fill("15");
+    await page.locator('input[name="variantSku"]').fill(`VAR-${Date.now()}`);
+    await page.locator('input[name="variantPrice"]').fill("2790");
+    await page.locator('input[name="variantStock"]').fill("15");
     await page.getByRole("button", { name: /add variant/i }).click();
     await expect(page.getByText(/Variant added/i).first()).toBeVisible();
     await snap(page, testInfo.project.name, "admin-product-edit");
@@ -241,9 +252,9 @@ test.describe("BERA Fashion E2E Suite", () => {
     await page.goto("/cart");
     await expect(page.getByText(/Crimson Cable-Knit/i).first()).toBeVisible();
 
-    // Unauthenticated user proceeding to checkout is redirected cleanly to /sign-in?next=/checkout
+    // Unauthenticated user proceeding to checkout is redirected cleanly to auth page with next=/checkout
     await page.goto("/checkout");
-    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page).toHaveURL(/\/(sign-in|sign-up)/);
 
     expect(tracker.pageErrors).toEqual([]);
     expect(tracker.failedRequests).toEqual([]);

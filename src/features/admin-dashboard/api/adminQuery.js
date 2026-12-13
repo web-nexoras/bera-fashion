@@ -64,7 +64,8 @@ export function useAdminList(key, path) {
         .catch((error) => {
           throw new Error(error?.message || "Unable to load records.");
         }),
-    initialData: initial,
+    placeholderData: initial,
+    staleTime: 10_000,
   });
 
   return { ...query, data: query.data ?? initial };

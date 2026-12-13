@@ -13,6 +13,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: "http://127.0.0.1:3055",
+    channel: process.platform === "win32" ? "chrome" : undefined,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
@@ -46,6 +47,7 @@ export default defineConfig({
       timeout: 60_000,
       env: {
         NODE_ENV: "production",
+        ALLOW_LOCAL_IMAGE_HOST: "1",
         API_BASE_URL: "http://127.0.0.1:5055/api/v1",
         NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3055",
       },

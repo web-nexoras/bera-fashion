@@ -1,18 +1,20 @@
+const socialLinks = [
+    process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK ? { name: "Facebook", href: process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK, handle: "Facebook" } : null,
+    process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM ? { name: "Instagram", href: process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM, handle: "Instagram" } : null,
+    process.env.NEXT_PUBLIC_SOCIAL_TIKTOK ? { name: "TikTok", href: process.env.NEXT_PUBLIC_SOCIAL_TIKTOK, handle: "TikTok" } : null,
+    process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE ? { name: "YouTube", href: process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE, handle: "YouTube" } : null,
+].filter(Boolean);
+
 export const SITE = {
     name: "BERA FASHION",
     shortName: "BERA",
     tagline: "Modern elegance, made for everyday.",
     description: "Discover premium fashion curated for the modern you. Quality fabrics, thoughtful design, and effortless style.",
-    email: "support@berafashion.com",
-    phone: "+880 1712-345678",
-    whatsapp: "https://wa.me/8801712345678",
-    address: "House 12, Road 7, Banani, Dhaka 1213, Bangladesh",
-    socials: [
-        { name: "Facebook", href: "https://facebook.com/berafashion", handle: "@berafashion" },
-        { name: "Instagram", href: "https://instagram.com/berafashion", handle: "@berafashion" },
-        { name: "TikTok", href: "https://tiktok.com/@berafashion", handle: "@berafashion" },
-        { name: "YouTube", href: "https://youtube.com/@berafashion", handle: "@berafashion" },
-    ],
+    email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "",
+    phone: process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "",
+    whatsapp: process.env.NEXT_PUBLIC_WHATSAPP_URL ?? "",
+    address: process.env.NEXT_PUBLIC_STORE_ADDRESS ?? "",
+    socials: socialLinks,
 };
 export const ROUTES = {
     home: "/",

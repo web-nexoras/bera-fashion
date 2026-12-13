@@ -2,10 +2,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Building2, CreditCard, ExternalLink, LayoutDashboard, LifeBuoy, Package, RotateCcw, Settings, ShoppingCart, Tags, Ticket, Users, Warehouse, X, } from "lucide-react";
+import { BarChart3, Building2, CreditCard, ExternalLink, LayoutDashboard, Package, RotateCcw, Settings, ShoppingCart, Tags, Ticket, Users, Warehouse, X, } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
-import { UserAvatar } from "@/components/shared/user-avatar";
-import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { cn } from "@/lib/utils";
 export const ADMIN_SIDEBAR_TOGGLE = "admin:toggle-sidebar";
 const groups = [
@@ -42,7 +40,6 @@ const groups = [
 ];
 export function AdminSidebar() {
     const pathname = usePathname();
-    const { user } = useAuth();
     const [open, setOpen] = useState(false);
     useEffect(() => {
         const toggle = () => setOpen((current) => !current);
@@ -91,33 +88,13 @@ export function AdminSidebar() {
             </div>))}
         </nav>
 
-        <div className="shrink-0 space-y-3 border-t border-white/10 p-4">
-          {user && (
-            <Link href="/account/profile" className="flex items-center gap-2.5 rounded-xl bg-white/8 px-3 py-2 transition-colors hover:bg-white/12">
-              <UserAvatar src={user.avatar} name={user.name} size="sm" online />
-              <div className="min-w-0 leading-tight">
-                <p className="truncate text-xs font-semibold text-white">{user.name}</p>
-                <p className="truncate text-[10px] text-white/70">{user.email}</p>
-              </div>
-            </Link>
-          )}
+        <div className="shrink-0 border-t border-white/10 p-4">
           <Link href="/" className="group flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white">
             <span className="flex items-center gap-2">
               <ExternalLink className="size-4"/> View storefront
             </span>
             <ExternalLink className="size-3 opacity-0 transition-opacity group-hover:opacity-100"/>
           </Link>
-          <div className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3 py-2.5">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-white/10">
-              <LifeBuoy className="size-3.5 text-gold-300"/>
-            </span>
-            <div className="leading-tight">
-              <p className="text-[11px] font-semibold text-white/90">Store status</p>
-              <p className="flex items-center gap-1 text-[10px] text-white/75">
-                <span className="size-1.5 rounded-full bg-emerald-400"/> All systems operational
-              </p>
-            </div>
-          </div>
         </div>
       </aside>
     </>);

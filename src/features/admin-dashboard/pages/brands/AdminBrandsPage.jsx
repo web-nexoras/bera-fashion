@@ -138,7 +138,7 @@ export default function AdminBrandsPage() {
             <Textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Tell customers about this brand"/>
           </Field>
           <Field label="Website" hint="Optional">
-            <Input value={form.website} onChange={(event) => setForm({ ...form, website: event.target.value })} placeholder="https://example.com"/>
+            <Input value={form.website} onChange={(event) => setForm({ ...form, website: event.target.value })} placeholder="https://brand-website.com"/>
           </Field>
           <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-700">
             <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} className="size-4 accent-brand-700"/>

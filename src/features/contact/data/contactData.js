@@ -8,11 +8,11 @@ export const CONTACT_MEDIA = {
 };
 
 export const CONTACT_INFO_CARDS = [
-  { icon: MapPin, label: "Visit us", lines: [SITE.address] },
-  { icon: Mail, label: "Email us", lines: [SITE.email, "We reply within 24 hours"] },
-  { icon: Phone, label: "Call us", lines: [SITE.phone, "Sat–Thu, 10am – 7pm"] },
+  SITE.address ? { icon: MapPin, label: "Visit us", lines: [SITE.address] } : null,
+  SITE.email ? { icon: Mail, label: "Email us", lines: [SITE.email, "We reply within 24 hours"] } : null,
+  SITE.phone ? { icon: Phone, label: "Call us", lines: [SITE.phone, "Sat–Thu, 10am – 7pm"] } : null,
   { icon: Clock3, label: "Support hours", lines: ["Saturday – Thursday", "10:00am – 7:00pm (BST)"] },
-];
+].filter(Boolean);
 
 export const CONTACT_TOPICS = [
   "General enquiry",

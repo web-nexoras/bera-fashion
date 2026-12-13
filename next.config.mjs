@@ -3,6 +3,7 @@ const nextConfig = {
     poweredByHeader: false,
     images: {
         formats: ["image/avif", "image/webp"],
+        ...(process.env.ALLOW_LOCAL_IMAGE_HOST === "1" ? { dangerouslyAllowLocalIP: true } : {}),
         remotePatterns: [
             { protocol: "https", hostname: "res.cloudinary.com" },
             { protocol: "https", hostname: "images.unsplash.com" },

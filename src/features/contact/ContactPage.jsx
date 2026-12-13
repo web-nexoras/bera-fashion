@@ -54,15 +54,17 @@ export default function ContactPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-brand-200/70 bg-brand-50 p-6">
-            <MessageCircle className="size-6 text-brand-700" />
-            <h2 className="mt-4 font-display text-xl font-bold text-ink-900">Connect with us</h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-600">
-              Follow our latest drops or reach out directly on social media.
-            </p>
-            <p className="mt-3 text-xs font-semibold text-brand-700">{SITE.phone}</p>
-            <SocialLinks className="mt-4" />
-          </div>
+          {(SITE.phone || SITE.socials.length > 0) && (
+            <div className="rounded-2xl border border-brand-200/70 bg-brand-50 p-6">
+              <MessageCircle className="size-6 text-brand-700" />
+              <h2 className="mt-4 font-display text-xl font-bold text-ink-900">Connect with us</h2>
+              <p className="mt-2 text-sm leading-relaxed text-ink-600">
+                Follow our latest drops or reach out directly.
+              </p>
+              {SITE.phone && <p className="mt-3 text-xs font-semibold text-brand-700">{SITE.phone}</p>}
+              {SITE.socials.length > 0 && <SocialLinks className="mt-4" />}
+            </div>
+          )}
         </aside>
       </section>
     </>

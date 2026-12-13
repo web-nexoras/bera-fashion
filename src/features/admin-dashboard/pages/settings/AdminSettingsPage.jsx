@@ -2,10 +2,10 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Save, ShieldCheck } from "lucide-react";
+import { Save } from "lucide-react";
 import { useAdminAction, useAdminQuery } from "@/features/admin-dashboard/api/adminQuery";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { NumberInput, formatInitialNumberValue, toRequiredNumber } from "@/components/ui/number-input";
@@ -83,9 +83,7 @@ export default function AdminSettingsPage() {
         });
     };
     return (<div className="space-y-6">
-      <PageHeading title="Settings" description="Configure your storefront identity and operational preferences." action={<Badge tone="brand" dot>
-            <ShieldCheck className="mr-1 size-3"/> Admin access
-          </Badge>}/>
+      <PageHeading title="Settings" description="Configure your storefront identity and operational preferences."/>
 
       <form onSubmit={save} className="space-y-5">
         <Card>

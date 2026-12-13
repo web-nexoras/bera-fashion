@@ -2,7 +2,7 @@ import { AdminSidebar } from "@/features/admin-dashboard/components/AdminSidebar
 import { AdminTopbar } from "@/features/admin-dashboard/components/AdminTopbar";
 import { requireAdmin } from "@/lib/auth";
 export const metadata = {
-    title: "Admin Console",
+    title: "Dashboard",
     robots: { index: false, follow: false },
 };
 export default async function AdminLayout({ children }) {

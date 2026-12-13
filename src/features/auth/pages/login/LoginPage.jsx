@@ -181,7 +181,7 @@ function LoginForm() {
                 {...register("email")}
                 type="email"
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder="you@gmail.com"
                 className="pl-10"
                 aria-invalid={Boolean(errors.email)}
               />

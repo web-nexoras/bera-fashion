@@ -46,11 +46,13 @@ export function StoreHeader({ categories = [] }) {
         <div className="border-b border-ink-100 bg-white">
           <div className="container-x flex h-9 items-center justify-between text-[11px] text-ink-500">
             <span>{SITE.tagline}</span>
-            <div className="flex items-center gap-5">
-              <span>{SITE.phone}</span>
-              <span className="h-3 w-px bg-ink-200"/>
-              <span>{SITE.email}</span>
-            </div>
+            {(SITE.phone || SITE.email) && (
+              <div className="flex items-center gap-5">
+                {SITE.phone && <span>{SITE.phone}</span>}
+                {SITE.phone && SITE.email && <span className="h-3 w-px bg-ink-200"/>}
+                {SITE.email && <span>{SITE.email}</span>}
+              </div>
+            )}
           </div>
         </div>
       </div>

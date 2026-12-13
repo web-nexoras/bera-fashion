@@ -322,7 +322,7 @@ export default function AccountProfilePage() {
                 <h2 className="font-display text-xl font-bold text-ink-900 dark:text-white">
                   {displayName}
                 </h2>
-                <Badge tone="gold">{profile?.role === "admin" ? "Admin" : "Member"}</Badge>
+                <Badge tone="gold">{profile?.role === "admin" ? "Admin" : "Customer"}</Badge>
               </div>
               <p className="mt-0.5 text-sm text-ink-500">{displayEmail}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -332,7 +332,7 @@ export default function AccountProfilePage() {
                   </Badge>
                 )}
                 <span className="text-xs text-ink-400">
-                  Member since {formatDate(profile?.createdAt ?? user?.createdAt)}
+                  Joined {formatDate(profile?.createdAt ?? user?.createdAt)}
                 </span>
               </div>
             </div>

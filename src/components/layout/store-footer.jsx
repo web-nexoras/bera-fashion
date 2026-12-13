@@ -17,7 +17,7 @@ const groups = [
     {
         title: "My account",
         links: [
-            { label: "My profile", href: "/account" },
+            { label: "My profile", href: "/dashboard/settings/profile" },
             { label: "My orders", href: "/account/orders" },
             { label: "Addresses", href: "/account/addresses" },
             { label: "Returns", href: "/account/returns" },
@@ -39,15 +39,19 @@ export function StoreFooter() {
         <div className="lg:col-span-2">
           <Logo light/>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/80">{SITE.description}</p>
-          <div className="mt-6 space-y-2.5 text-sm text-white/85">
-            <p className="flex items-start gap-2.5"><MapPin className="mt-0.5 size-4 shrink-0 text-gold-300"/>{SITE.address}</p>
-            <p className="flex items-center gap-2.5"><Phone className="size-4 text-gold-300"/>{SITE.phone}</p>
-            <p className="flex items-center gap-2.5"><Mail className="size-4 text-gold-300"/>{SITE.email}</p>
-          </div>
-          <div className="mt-6">
-            <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-gold-300">Follow us</p>
-            <SocialLinks light />
-          </div>
+          {(SITE.address || SITE.phone || SITE.email) && (
+            <div className="mt-6 space-y-2.5 text-sm text-white/85">
+              {SITE.address && <p className="flex items-start gap-2.5"><MapPin className="mt-0.5 size-4 shrink-0 text-gold-300"/>{SITE.address}</p>}
+              {SITE.phone && <p className="flex items-center gap-2.5"><Phone className="size-4 text-gold-300"/>{SITE.phone}</p>}
+              {SITE.email && <p className="flex items-center gap-2.5"><Mail className="size-4 text-gold-300"/>{SITE.email}</p>}
+            </div>
+          )}
+          {SITE.socials.length > 0 && (
+            <div className="mt-6">
+              <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.2em] text-gold-300">Follow us</p>
+              <SocialLinks light />
+            </div>
+          )}
         </div>
 
         {groups.map((group) => (<div key={group.title}>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { BookOpen, Search } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { fetchBlogPosts } from "../api/blogApi";
@@ -26,6 +28,25 @@ export function BlogGrid({ initialPosts = [] }) {
       active = false;
     };
   }, [category, search]);
+
+  if (!initialPosts.length && !search.trim() && category === "All") {
+    return (
+      <section className="container-x py-14 sm:py-18">
+        <div className="surface">
+          <EmptyState
+            icon={<BookOpen className="size-6" />}
+            title="Editorial stories coming soon"
+            description="Published journal articles and lookbooks will appear here once added."
+            action={
+              <ButtonLink href="/products" size="sm">
+                Browse collection
+              </ButtonLink>
+            }
+          />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="container-x py-14 sm:py-18">

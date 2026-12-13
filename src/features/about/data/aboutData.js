@@ -7,12 +7,8 @@ export const ABOUT_MEDIA = {
   team: unsplashPhoto("photo-1445205170230-053b83016050", 1400),
 };
 
-export const ABOUT_STATS = [
-  ["2021", "Year founded"],
-  ["12k+", "Happy customers"],
-  ["48+", "Styles in the edit"],
-  ["8", "Retail partners"],
-];
+// Business milestones are hidden until verified company numbers are supplied in CONTENT_NEEDED.md.
+export const ABOUT_STATS = [];
 
 export const ABOUT_VALUES = [
   {

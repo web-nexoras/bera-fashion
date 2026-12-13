@@ -60,7 +60,7 @@ export default function ForgotPasswordPage() {
         <Field label="Email address" error={errors.email?.message} required>
           <div className="relative">
             <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-400"/>
-            <Input {...register("email")} type="email" autoComplete="email" placeholder="you@example.com" className="pl-10"/>
+            <Input {...register("email")} type="email" autoComplete="email" placeholder="you@gmail.com" className="pl-10"/>
           </div>
         </Field>
         <Button type="submit" size="lg" loading={isSubmitting} className="w-full">

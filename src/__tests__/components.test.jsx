@@ -95,11 +95,11 @@ describe("UserAvatar", () => {
 });
 
 describe("ProfileMenu", () => {
-  it("opens dropdown with details, toggles theme, closes on Escape, and handles logout", async () => {
+  it("opens clean dropdown with My Profile, Settings, Billing (when allowed), Logout and closes on Escape", async () => {
     const user = userEvent.setup();
     render(
       <ThemeProvider>
-        <ProfileMenu showName />
+        <ProfileMenu />
       </ThemeProvider>,
     );
 
@@ -108,14 +108,13 @@ describe("ProfileMenu", () => {
 
     expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(screen.getByText("nadia@bera.test")).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /my profile/i })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /account settings/i })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /billing/i })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /help/i })).toBeInTheDocument();
-
-    const themeBtn = screen.getByRole("menuitem", { name: /theme/i });
-    await user.click(themeBtn);
-    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    const profileLink = screen.getByRole("menuitem", { name: /my profile/i });
+    expect(profileLink).toHaveAttribute("href", "/dashboard/settings/profile");
+    expect(screen.getByRole("menuitem", { name: /^settings$/i })).toHaveAttribute("href", "/admin/settings");
+    expect(screen.getByRole("menuitem", { name: /^billing$/i })).toHaveAttribute("href", "/admin/transactions");
+    expect(screen.getByRole("menuitem", { name: /^logout$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /admin console/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^admin$/i)).not.toBeInTheDocument();
 
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();

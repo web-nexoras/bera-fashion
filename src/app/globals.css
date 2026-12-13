@@ -96,28 +96,57 @@
 }
 
 .dark {
-  --color-canvas: #121217;
-  --color-ink-50: #1b1b23;
-  --color-ink-100: #24242f;
-  --color-ink-200: #343442;
-  --color-ink-300: #555568;
-  --color-ink-400: #9b9ba9;
-  --color-ink-500: #b8b8c4;
-  --color-ink-600: #d1d1db;
-  --color-ink-700: #e2e2ea;
-  --color-ink-800: #f0f0f5;
-  --color-ink-900: #fafafa;
+  --color-canvas: #111116;
+  color-scheme: dark;
+}
+
+.dark body {
+  background: #111116;
+  color: #e4e4ec;
 }
 
 .dark .surface {
   background: #1a1a22;
-  border-color: var(--color-ink-200);
+  border-color: #2c2c38;
+}
+
+.dark h1,
+.dark h2,
+.dark h3,
+.dark h4 {
+  color: #f7f7fb;
+}
+
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/90 {
+  background-color: #1a1a22;
+}
+
+.dark .border-ink-100,
+.dark .border-ink-200 {
+  border-color: #2c2c38;
+}
+
+.dark .text-ink-900,
+.dark .text-ink-800 {
+  color: #f4f4f7;
+}
+
+.dark .text-ink-700,
+.dark .text-ink-600 {
+  color: #d0d0db;
+}
+
+.dark .text-ink-500,
+.dark .text-ink-400 {
+  color: #9a9aa8;
 }
 
 .dark input,
 .dark select,
 .dark textarea {
-  background-color: #16161d;
+  background-color: #15151c;
   color: #f4f4f7;
   border-color: #343442;
 }

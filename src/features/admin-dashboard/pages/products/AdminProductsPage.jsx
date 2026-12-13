@@ -141,8 +141,8 @@ export default function AdminProductsPage() {
       </div>
 
       <div className="surface p-4">
-        <div className="grid gap-3 md:grid-cols-4">
-          <div className="relative md:col-span-2">
+        <div className="grid gap-3 lg:grid-cols-[1fr_200px_150px_150px]">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
             <Input
               value={search}
@@ -171,37 +171,35 @@ export default function AdminProductsPage() {
             ))}
           </Select>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Select
-              aria-label="Filter by status"
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">All status</option>
-              <option value="active">Active</option>
-              <option value="draft">Draft</option>
-              <option value="inactive">Inactive</option>
-              <option value="out_of_stock">Out of stock</option>
-            </Select>
+          <Select
+            aria-label="Filter by status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All status</option>
+            <option value="active">Active</option>
+            <option value="draft">Draft</option>
+            <option value="inactive">Inactive</option>
+            <option value="out_of_stock">Out of stock</option>
+          </Select>
 
-            <Select
-              aria-label="Sort products"
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="newest">Newest</option>
-              <option value="price_asc">Price ↑</option>
-              <option value="price_desc">Price ↓</option>
-              <option value="name_asc">Name A-Z</option>
-              <option value="popular">Popular</option>
-            </Select>
-          </div>
+          <Select
+            aria-label="Sort products"
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="newest">Newest</option>
+            <option value="price_asc">Price ↑</option>
+            <option value="price_desc">Price ↓</option>
+            <option value="name_asc">Name A-Z</option>
+            <option value="popular">Popular</option>
+          </Select>
         </div>
 
         {selectedIds.length > 0 && (
