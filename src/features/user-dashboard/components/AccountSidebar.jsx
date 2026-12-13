@@ -33,10 +33,10 @@ export function AccountSidebar() {
     }
     const isActive = (href, exact) => exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
     const handleLogout = async () => {
+        setOpen(false);
         await logout();
         toast.success("You've been signed out");
-        router.push("/");
-        router.refresh();
+        router.replace("/");
     };
     return (<>
       {open && <button type="button" aria-label="Close account navigation" onClick={() => setOpen(false)} className="fixed inset-0 z-40 cursor-default bg-ink-900/50 backdrop-blur-sm lg:hidden"/>}

@@ -23,9 +23,10 @@ export function AdminTopbar() {
         setSearch("");
     };
     const onLogout = async () => {
+        setOpenPanel(null);
         await logout();
         toast.success("Signed out successfully.");
-        router.push("/sign-in");
+        router.replace("/");
     };
     return (<header className="sticky top-0 z-30 border-b border-ink-100 bg-white/90 backdrop-blur-xl">
       <div className="flex h-[72px] items-center gap-3 px-4 sm:px-6 lg:px-8">
