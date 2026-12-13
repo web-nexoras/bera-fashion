@@ -120,11 +120,10 @@ export default function CheckoutPage() {
             setValue("phone", user.phone);
     }, [user, getValues, setValue]);
     useEffect(() => {
-        if (!authLoading && !cartLoading && !isAuthenticated && cart.items.length > 0) {
-            toast.info("Create an account to continue with your order.");
+        if (!authLoading && !isAuthenticated) {
             router.replace("/sign-up?next=%2Fcheckout");
         }
-    }, [authLoading, cartLoading, isAuthenticated, cart.items.length, router]);
+    }, [authLoading, isAuthenticated, router]);
     useEffect(() => {
         if (authLoading || cartLoading || restoredPendingOrder.current)
             return;
@@ -249,7 +248,15 @@ export default function CheckoutPage() {
         toast.success(envelope.message || "Order placed successfully");
         router.push(`/account/orders/${envelope.data.order._id}?placed=1`);
     };
-    if (cartLoading || authLoading || restoringPendingOrder) {
+    if (authLoading || !isAuthenticated) {
+        return (<div className="container-x flex min-h-[60vh] items-center justify-center py-14">
+        <div className="w-full max-w-md space-y-4">
+          <Skeleton className="mx-auto h-6 w-40"/>
+          <Skeleton className="h-32 w-full rounded-2xl"/>
+        </div>
+      </div>);
+    }
+    if (cartLoading || restoringPendingOrder) {
         return (<div className="container-x py-10 sm:py-14">
         <PageHeading title="Checkout" description="Preparing your secure checkout…"/>
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -277,15 +284,6 @@ export default function CheckoutPage() {
           <EmptyState icon={<Lock className="size-6"/>} title="Nothing to check out" description="Add a few pieces to your bag and come back to complete your order." action={<ButtonLink href="/products" size="lg">
                 Browse products
               </ButtonLink>} className="py-24"/>
-        </div>
-      </div>);
-    }
-    if (!isAuthenticated) {
-        return (<div className="container-x py-10 sm:py-14">
-        <PageHeading title="Sign up to order" description="Create an account to continue to checkout. Your bag will be waiting for you." />
-        <div className="surface flex flex-col items-center gap-4 px-6 py-12 text-center">
-          <p className="max-w-md text-sm text-ink-500">You&apos;ll return to checkout after creating your account and can finish placing your order there.</p>
-          <ButtonLink href="/sign-up?next=%2Fcheckout" size="lg">Sign up</ButtonLink>
         </div>
       </div>);
     }

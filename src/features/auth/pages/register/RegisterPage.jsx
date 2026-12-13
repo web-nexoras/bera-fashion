@@ -354,7 +354,7 @@ function RegisterForm() {
 
       <p className="mt-6 text-center text-sm text-ink-500">
         Already have an account?{" "}
-        <Link href="/sign-in" className="font-bold text-brand-700 hover:text-brand-900 hover:underline">
+        <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"} className="font-bold text-brand-700 hover:text-brand-900 hover:underline">
           Sign in
         </Link>
       </p>

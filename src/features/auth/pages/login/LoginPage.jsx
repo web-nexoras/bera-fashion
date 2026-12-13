@@ -233,7 +233,7 @@ function LoginForm() {
 
       <p className="mt-7 text-center text-sm text-ink-500">
         New to BERA?{" "}
-        <Link href="/sign-up" className="font-bold text-brand-700 hover:text-brand-900 hover:underline">
+        <Link href={safeNext(searchParams.get("next")) ? `/sign-up?next=${encodeURIComponent(safeNext(searchParams.get("next")))}` : "/sign-up"} className="font-bold text-brand-700 hover:text-brand-900 hover:underline">
           Sign up
         </Link>
       </p>

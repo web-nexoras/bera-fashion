@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ShoppingBag, Trash2 } from "lucide-react";
+import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { OrderSummary } from "@/components/store/order-summary";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import { PageHeading } from "@/components/ui/section-heading";
 import { QuantityStepper } from "@/components/ui/quantity";
 import { formatBDT, safeImageSrc } from "@/lib/utils";
 export default function CartPage() {
+    const { isAuthenticated } = useAuth();
     const { cart, summary, isLoading, updateQuantity, removeItem, applyCoupon, removeCoupon, clearCart } = useCart();
     const heading = (<PageHeading title="Your bag" description="Review your picks before checkout." action={<Link href="/products" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-500 transition-colors hover:text-brand-700">
           <ArrowLeft className="size-4"/> Continue shopping
@@ -107,8 +109,8 @@ export default function CartPage() {
         </div>
 
         <div className="lg:sticky lg:top-24">
-          <OrderSummary summary={summary} items={cart.items} appliedCoupon={cart.appliedCoupon} showCoupon onApplyCoupon={applyCoupon} onRemoveCoupon={removeCoupon} action={<ButtonLink href="/checkout" size="lg" className="w-full">
-                Proceed to checkout <ArrowRight className="size-4"/>
+          <OrderSummary summary={summary} items={cart.items} appliedCoupon={cart.appliedCoupon} showCoupon onApplyCoupon={applyCoupon} onRemoveCoupon={removeCoupon} action={<ButtonLink href={isAuthenticated ? "/checkout" : "/sign-up?next=%2Fcheckout"} size="lg" className="w-full">
+                {isAuthenticated ? "Proceed to checkout" : "Sign up to checkout"} <ArrowRight className="size-4"/>
               </ButtonLink>}/>
         </div>
       </div>
