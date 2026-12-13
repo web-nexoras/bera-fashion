@@ -14,10 +14,17 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function isSecureRequest(request) {
+  return (
+    request.headers.get("x-forwarded-proto") === "https" ||
+    request.nextUrl?.protocol === "https:"
+  );
+}
+
 const cookieOptions = {
   httpOnly: true,
   sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
+  secure: false,
   path: "/",
   maxAge: 60 * 60 * 24 * 7,
 };
@@ -175,7 +182,10 @@ export async function POST(request, context) {
         data: publicSession(session),
       });
       try {
-        response.cookies.set(AUTH_COOKIE, encodeSession(session), cookieOptions);
+        response.cookies.set(AUTH_COOKIE, encodeSession(session), {
+          ...cookieOptions,
+          secure: isSecureRequest(request),
+        });
       } catch {
         return NextResponse.json(
           { success: false, message: "Secure sign-in is temporarily unavailable.", data: null },

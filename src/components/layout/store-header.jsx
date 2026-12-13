@@ -4,12 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Heart, Menu, Search, ShoppingBag, UserRound, X, LayoutDashboard } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
+import { ProfileMenu } from "@/components/shared/profile-menu";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { useWishlist } from "@/features/wishlist/context/WishlistContext.jsx";
 import { AnnouncementBar } from "@/components/store/announcement-bar";
 import { SITE } from "@/lib/constants";
-import { cn, initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 const links = [
     { href: "/", label: "Home" },
     { href: "/products", label: "Shop" },
@@ -72,11 +74,15 @@ export function StoreHeader({ categories = [] }) {
             <button onClick={() => setSearchOpen((value) => !value)} className="rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700" aria-label="Search">
               <Search className="size-5"/>
             </button>
-            <Link href={user?.role === "admin" ? "/admin" : user ? "/account" : "/sign-in"} className="hidden rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:block" title={user ? user.name : "Sign in"}>
-              {user ? (<span className="flex size-5 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white">
-                  {initials(user.name)}
-                </span>) : (<UserRound className="size-5"/>)}
-            </Link>
+            {user ? (
+              <div className="hidden sm:block">
+                <ProfileMenu size="sm" />
+              </div>
+            ) : (
+              <Link href="/sign-in" className="hidden rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:block" title="Sign in">
+                <UserRound className="size-5"/>
+              </Link>
+            )}
             <Link href="/wishlist" aria-label="Wishlist" className="relative rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700">
               <Heart className="size-5"/>
               {wishlistCount > 0 && (<span className="absolute -right-0.5 -top-0.5 flex size-4.5 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white">
@@ -111,8 +117,8 @@ export function StoreHeader({ categories = [] }) {
                 {category.name}
               </Link>))}
             <div className="mt-4 flex gap-2 pb-4">
-              {user ? (<Link href={user.role === "admin" ? "/admin" : "/account"} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white">
-                  <LayoutDashboard className="size-4"/> Dashboard
+              {user ? (<Link href={user.role === "admin" ? "/admin" : "/account"} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white">
+                  <UserAvatar src={user.avatar} name={user.name} size="sm" showStatus={false} className="ring-white/40"/> Dashboard
                 </Link>) : (<>
                   <Link href="/sign-in" className="flex-1 rounded-xl border border-ink-200 py-2.5 text-center text-sm font-semibold">
                     Sign in

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { NumberInput, formatInitialNumberValue, toRequiredNumber } from "@/components/ui/number-input";
 import { PageHeading } from "@/components/ui/section-heading";
 import { sanitizePhoneInput } from "@/lib/validation";
 const emptySettings = {
@@ -17,8 +18,8 @@ const emptySettings = {
     storePhone: "",
     storeAddress: "",
     currency: "BDT",
-    deliveryChargeInsideDhaka: 60,
-    deliveryChargeOutsideDhaka: 120,
+    deliveryChargeInsideDhaka: "",
+    deliveryChargeOutsideDhaka: "",
     sslcommerzEnabled: true,
     codEnabled: true,
     maintenanceMode: false,
@@ -40,8 +41,8 @@ export default function AdminSettingsPage() {
             storePhone: data.storePhone ?? "",
             storeAddress: data.storeAddress ?? "",
             currency: data.currency ?? "BDT",
-            deliveryChargeInsideDhaka: Number(data.deliveryChargeInsideDhaka ?? 60),
-            deliveryChargeOutsideDhaka: Number(data.deliveryChargeOutsideDhaka ?? 120),
+            deliveryChargeInsideDhaka: formatInitialNumberValue(data.deliveryChargeInsideDhaka),
+            deliveryChargeOutsideDhaka: formatInitialNumberValue(data.deliveryChargeOutsideDhaka),
             sslcommerzEnabled: data.sslcommerzEnabled ?? true,
             codEnabled: data.codEnabled ?? true,
             maintenanceMode: Boolean(data.maintenanceMode),
@@ -54,8 +55,10 @@ export default function AdminSettingsPage() {
             toast.error("A store name is required.");
             return;
         }
-        if (Number(form.deliveryChargeInsideDhaka) < 0 || Number(form.deliveryChargeOutsideDhaka) < 0) {
-            toast.error("Delivery charges cannot be negative.");
+        const insideCharge = toRequiredNumber(form.deliveryChargeInsideDhaka);
+        const outsideCharge = toRequiredNumber(form.deliveryChargeOutsideDhaka);
+        if (!Number.isFinite(insideCharge) || insideCharge < 0 || !Number.isFinite(outsideCharge) || outsideCharge < 0) {
+            toast.error("Enter valid non-negative delivery charges.");
             return;
         }
         const body = {
@@ -65,8 +68,8 @@ export default function AdminSettingsPage() {
             storePhone: form.storePhone.trim(),
             storeAddress: form.storeAddress.trim(),
             currency: form.currency,
-            deliveryChargeInsideDhaka: Number(form.deliveryChargeInsideDhaka) || 0,
-            deliveryChargeOutsideDhaka: Number(form.deliveryChargeOutsideDhaka) || 0,
+            deliveryChargeInsideDhaka: insideCharge,
+            deliveryChargeOutsideDhaka: outsideCharge,
             sslcommerzEnabled: Boolean(form.sslcommerzEnabled),
             codEnabled: Boolean(form.codEnabled),
             maintenanceMode: Boolean(form.maintenanceMode),
@@ -122,10 +125,10 @@ export default function AdminSettingsPage() {
               </Select>
             </Field>
             <Field label="Delivery inside Dhaka (BDT)">
-              <Input type="number" min={0} value={form.deliveryChargeInsideDhaka} onChange={(event) => set("deliveryChargeInsideDhaka", Number(event.target.value))} placeholder="60"/>
+              <NumberInput min={0} allowDecimal value={form.deliveryChargeInsideDhaka} onChange={(value) => set("deliveryChargeInsideDhaka", value)} placeholder="60.00"/>
             </Field>
             <Field label="Delivery outside Dhaka (BDT)">
-              <Input type="number" min={0} value={form.deliveryChargeOutsideDhaka} onChange={(event) => set("deliveryChargeOutsideDhaka", Number(event.target.value))} placeholder="120"/>
+              <NumberInput min={0} allowDecimal value={form.deliveryChargeOutsideDhaka} onChange={(value) => set("deliveryChargeOutsideDhaka", value)} placeholder="120.00"/>
             </Field>
             <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 transition-colors hover:border-brand-300 md:col-span-3">
               <span>

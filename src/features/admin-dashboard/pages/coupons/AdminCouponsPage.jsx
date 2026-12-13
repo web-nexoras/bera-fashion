@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Field, Input, Select } from "@/components/ui/input";
+import { NumberInput, toOptionalNumber, toRequiredNumber } from "@/components/ui/number-input";
 import { Modal } from "@/components/ui/modal";
 import { PageHeading } from "@/components/ui/section-heading";
 import { formatBDT, formatDate, titleCase } from "@/lib/utils";
@@ -22,11 +23,11 @@ export default function AdminCouponsPage() {
     const [form, setForm] = useState({
         code: "",
         type: "percentage",
-        value: 10,
-        minimumOrderAmount: 0,
-        maximumDiscount: 0,
+        value: "",
+        minimumOrderAmount: "",
+        maximumDiscount: "",
         expiresAt: "",
-        usageLimit: 100,
+        usageLimit: "",
         isActive: true,
     });
     const coupons = overrides ?? data.items;
@@ -41,7 +42,7 @@ export default function AdminCouponsPage() {
             toast.error("A coupon code is required.");
             return;
         }
-        const discountValue = Number(form.value);
+        const discountValue = toRequiredNumber(form.value);
         if (!Number.isFinite(discountValue) || discountValue <= 0) {
             toast.error("Discount value must be greater than 0.");
             return;
@@ -50,8 +51,15 @@ export default function AdminCouponsPage() {
             toast.error("Percentage discount cannot exceed 100%.");
             return;
         }
-        if (Number(form.minimumOrderAmount) < 0 || Number(form.usageLimit) < 1) {
+        const minOrder = toOptionalNumber(form.minimumOrderAmount);
+        const maxDiscount = toOptionalNumber(form.maximumDiscount);
+        const usageLimit = toOptionalNumber(form.usageLimit);
+        if ((minOrder !== undefined && minOrder < 0) || (usageLimit !== undefined && (!Number.isInteger(usageLimit) || usageLimit < 1))) {
             toast.error("Enter valid positive numbers for order minimum and usage limit.");
+            return;
+        }
+        if (maxDiscount !== undefined && maxDiscount <= 0) {
+            toast.error("Maximum discount must be greater than 0.");
             return;
         }
         if (!form.expiresAt) {
@@ -61,10 +69,10 @@ export default function AdminCouponsPage() {
         const body = {
             code,
             type: form.type,
-            value: Number(form.value),
-            minimumOrderAmount: Number(form.minimumOrderAmount),
-            maximumDiscount: form.type === "percentage" ? Number(form.maximumDiscount) || undefined : undefined,
-            usageLimit: Number(form.usageLimit) || undefined,
+            value: discountValue,
+            ...(minOrder !== undefined ? { minimumOrderAmount: minOrder } : {}),
+            ...(form.type === "percentage" && maxDiscount !== undefined ? { maximumDiscount: maxDiscount } : {}),
+            ...(usageLimit !== undefined ? { usageLimit } : {}),
             expiresAt: new Date(`${form.expiresAt}T23:59:59`).toISOString(),
             isActive: form.isActive,
         };
@@ -145,16 +153,16 @@ export default function AdminCouponsPage() {
               </Select>
             </Field>
             <Field label={form.type === "percentage" ? "Percentage (%)" : "Amount (BDT)"} required>
-              <Input type="number" min={1} value={form.value} onChange={(event) => setForm({ ...form, value: Number(event.target.value) })}/>
+              <NumberInput min={1} allowDecimal value={form.value} placeholder="0.00" onChange={(value) => setForm({ ...form, value })}/>
             </Field>
             <Field label="Minimum order (BDT)">
-              <Input type="number" min={0} value={form.minimumOrderAmount} onChange={(event) => setForm({ ...form, minimumOrderAmount: Number(event.target.value) })}/>
+              <NumberInput min={0} allowDecimal value={form.minimumOrderAmount} placeholder="Optional" onChange={(minimumOrderAmount) => setForm({ ...form, minimumOrderAmount })}/>
             </Field>
             <Field label="Maximum discount (BDT)" hint="Percentage coupons only">
-              <Input type="number" min={0} disabled={form.type !== "percentage"} value={form.maximumDiscount} onChange={(event) => setForm({ ...form, maximumDiscount: Number(event.target.value) })}/>
+              <NumberInput min={0} allowDecimal disabled={form.type !== "percentage"} value={form.maximumDiscount} placeholder="Optional" onChange={(maximumDiscount) => setForm({ ...form, maximumDiscount })}/>
             </Field>
             <Field label="Usage limit">
-              <Input type="number" min={1} value={form.usageLimit} onChange={(event) => setForm({ ...form, usageLimit: Number(event.target.value) })}/>
+              <NumberInput min={1} allowDecimal={false} value={form.usageLimit} placeholder="Optional" onChange={(usageLimit) => setForm({ ...form, usageLimit })}/>
             </Field>
             <Field label="Expires on" required className="sm:col-span-2">
               <Input type="date" value={form.expiresAt} onChange={(event) => setForm({ ...form, expiresAt: event.target.value })}/>

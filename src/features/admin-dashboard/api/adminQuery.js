@@ -70,21 +70,44 @@ export function useAdminList(key, path) {
   return { ...query, data: query.data ?? initial };
 }
 
-/** Mutation wrapper for live admin endpoints using explicit .then().catch(). */
+/** Mutation wrapper for live admin endpoints preserving field validation errors. */
 export function useAdminAction() {
   return useMutation({
     mutationFn: ({ path, method = "POST", body }) =>
       adminRequest(path, { method, body })
         .then((result) => {
           if (!result?.success) {
-            throw new Error(result?.message || "Request failed.");
+            const err = new Error(result?.message || "Request failed.");
+            err.errors = Array.isArray(result?.errors) ? result.errors : undefined;
+            err.status = result?.status;
+            throw err;
           }
           return result.data;
         })
         .catch((error) => {
+          if (error instanceof Error && (error.errors || error.status !== undefined)) {
+            throw error;
+          }
           throw new Error(error?.message || "Request failed.");
         }),
   });
+}
+
+/** Converts backend `{ errors: [{ field, message }] }` into a field map + toast message. */
+export function parseApiFieldErrors(error) {
+  const fieldMap = {};
+  if (Array.isArray(error?.errors)) {
+    for (const item of error.errors) {
+      if (item?.field && !fieldMap[item.field]) {
+        fieldMap[item.field] = item.message;
+      }
+    }
+  }
+  const firstFieldMsg = Array.isArray(error?.errors) && error.errors.length > 0
+    ? error.errors.map((e) => (e.field ? `${e.field}: ${e.message}` : e.message)).slice(0, 2).join(" • ")
+    : "";
+  const message = firstFieldMsg || error?.message || "Request failed.";
+  return { fieldMap, message };
 }
 
 /** Resolves populated-or-string relations returned by the API. */

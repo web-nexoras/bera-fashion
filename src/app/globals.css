@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --color-brand-50: #fdf4f6;
@@ -92,6 +93,33 @@
   h1, h2, h3, h4 { color: var(--color-ink-900); }
 
   input, select, textarea, button { font: inherit; }
+}
+
+.dark {
+  --color-canvas: #121217;
+  --color-ink-50: #1b1b23;
+  --color-ink-100: #24242f;
+  --color-ink-200: #343442;
+  --color-ink-300: #555568;
+  --color-ink-400: #9b9ba9;
+  --color-ink-500: #b8b8c4;
+  --color-ink-600: #d1d1db;
+  --color-ink-700: #e2e2ea;
+  --color-ink-800: #f0f0f5;
+  --color-ink-900: #fafafa;
+}
+
+.dark .surface {
+  background: #1a1a22;
+  border-color: var(--color-ink-200);
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  background-color: #16161d;
+  color: #f4f4f7;
+  border-color: #343442;
 }
 
 @utility container-x {

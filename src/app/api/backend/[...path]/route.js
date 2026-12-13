@@ -87,13 +87,24 @@ async function forward(request, context) {
         invalidateBackendCache();
         envelope = { success: false, message: "Service is temporarily unavailable. Please try again.", data: null, status: 503 };
     }
+    if (/^users\/profile(\/avatar)?$/.test(apiPathname) && method !== "GET" && envelope.success && envelope.data && (refreshedSession || session)) {
+        const baseSession = refreshedSession || session;
+        refreshedSession = {
+            ...baseSession,
+            user: {
+                ...(baseSession.user || {}),
+                ...envelope.data,
+            },
+        };
+    }
     const response = NextResponse.json(envelope, { status: envelope.status ?? 200 });
+    const isSecureCookie = request.headers.get("x-forwarded-proto") === "https" || request.nextUrl?.protocol === "https:";
     if (refreshedSession) {
         try {
             response.cookies.set(AUTH_COOKIE, encodeSession(refreshedSession), {
                 httpOnly: true,
                 sameSite: "lax",
-                secure: process.env.NODE_ENV === "production",
+                secure: isSecureCookie,
                 path: "/",
                 maxAge: 60 * 60 * 24 * 7,
             });
@@ -105,7 +116,7 @@ async function forward(request, context) {
     response.cookies.set(SESSION_ID_COOKIE, sessionId, {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: isSecureCookie,
         path: "/",
         maxAge: 60 * 60 * 24 * 30,
     });

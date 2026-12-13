@@ -52,7 +52,7 @@ export function Modal({ open, onClose, title, description, children, size = "md"
       />
       <div
         className={cn(
-          "relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-lift sm:max-h-[90dvh]",
+          "relative z-10 flex max-h-[calc(100dvh-1.5rem)] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-lift dark:border dark:border-ink-700 dark:bg-ink-900 sm:max-h-[90dvh]",
           widths[size] ?? widths.md
         )}
       >

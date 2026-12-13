@@ -1,132 +1,277 @@
 "use client";
+
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ImagePlus, Layers, Plus, Trash2, Upload } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ImagePlus,
+  Plus,
+  RefreshCw,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import api from "@/api/client.js";
-import { useAdminAction } from "@/features/admin-dashboard/api/adminQuery";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
-import { formatBDT } from "@/lib/utils";
+import { NumberInput, toOptionalNumber, toRequiredNumber } from "@/components/ui/number-input";
+import { formatBDT, safeImageSrc } from "@/lib/utils";
+import { parseApiFieldErrors } from "../api/adminQuery";
 
-export function ProductMediaAndVariants({ product }) {
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export function ProductMediaVariants({ product, onUpdated }) {
   const queryClient = useQueryClient();
-  const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
-  const action = useAdminAction();
+  const [replacingId, setReplacingId] = useState(null);
+  const [deletingImageId, setDeletingImageId] = useState(null);
+  const [reordering, setReordering] = useState(false);
 
   const [variantForm, setVariantForm] = useState({
-    size: "M",
-    color: "Rosewood",
-    colorCode: "#8b2949",
-    sku: product?.sku ? `${product.sku}-M` : "",
-    price: Number(product?.basePrice || 0),
-    regularPrice: Number(product?.basePrice || 0),
-    stock: 20,
+    size: "",
+    color: "",
+    sku: "",
+    price: "",
+    regularPrice: "",
+    costPrice: "",
+    stock: "",
+    weight: "",
   });
+  const [variantErrors, setVariantErrors] = useState({});
+  const [savingVariant, setSavingVariant] = useState(false);
+  const [deletingVariantId, setDeletingVariantId] = useState(null);
 
-  if (!product?._id) return null;
+  const replaceInputRef = useRef(null);
+  const replaceTargetRef = useRef(null);
 
-  const refreshProduct = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["admin", "product", product._id] }),
-      queryClient.invalidateQueries({ queryKey: ["admin", "products"] }),
-    ]);
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: ["admin", "product", product._id] });
+    await queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+    await onUpdated?.();
   };
 
-  const handleFilesSelected = async (event) => {
+  const handleUpload = async (event) => {
     const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
     if (!files.length) return;
 
+    const validFiles = [];
+    for (const file of files) {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        toast.error(`${file.name}: Only JPEG, PNG, and WebP images are allowed.`);
+        continue;
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        toast.error(`${file.name}: Exceeds 5 MB limit.`);
+        continue;
+      }
+      validFiles.push(file);
+    }
+    if (!validFiles.length) return;
+
     const formData = new FormData();
-    files.forEach((file) => formData.append("images", file));
+    validFiles.forEach((file) => formData.append("images", file));
 
     setUploading(true);
-    const response = await api.post(`/products/${product._id}/images`, formData);
-    setUploading(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      const response = await api.post(`/products/${product._id}/images`, formData);
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Image upload failed");
+      }
+      toast.success(`${validFiles.length} image(s) uploaded`);
+      await refresh();
+    } catch (error) {
+      toast.error(error?.message || "Could not upload image");
+    } finally {
+      setUploading(false);
+    }
+  };
 
-    if (!response.data?.success) {
-      toast.error(response.data?.message ?? "Failed to upload product images.");
+  const triggerReplace = (imageId) => {
+    replaceTargetRef.current = imageId;
+    replaceInputRef.current?.click();
+  };
+
+  const handleReplaceFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    const imageId = replaceTargetRef.current;
+    replaceTargetRef.current = null;
+    if (!file || !imageId) return;
+
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      toast.error("Only JPEG, PNG, and WebP images are allowed.");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("Replacement image must be 5 MB or smaller.");
       return;
     }
 
-    toast.success(`${files.length} image${files.length > 1 ? "s" : ""} uploaded.`);
-    await refreshProduct();
+    const formData = new FormData();
+    formData.append("image", file);
+
+    setReplacingId(imageId);
+    try {
+      const response = await api.put(`/products/${product._id}/images/${imageId}`, formData);
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Could not replace image");
+      }
+      toast.success("Image replaced");
+      await refresh();
+    } catch (error) {
+      toast.error(error?.message || "Could not replace image");
+    } finally {
+      setReplacingId(null);
+    }
   };
 
-  const handleDeleteImage = (imageId) => {
-    action.mutate(
-      { path: `products/${product._id}/images/${imageId}`, method: "DELETE" },
-      {
-        onSuccess: async () => {
-          toast.success("Image removed.");
-          await refreshProduct();
-        },
-        onError: (err) => toast.error(err.message),
-      },
-    );
+  const handleDeleteImage = async (imageId) => {
+    setDeletingImageId(imageId);
+    try {
+      const response = await api.delete(`/products/${product._id}/images/${imageId}`);
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Could not remove image");
+      }
+      toast.success("Image removed");
+      await refresh();
+    } catch (error) {
+      toast.error(error?.message || "Could not remove image");
+    } finally {
+      setDeletingImageId(null);
+    }
   };
 
-  const handleAddVariant = (event) => {
+  const commitReorder = async (nextImages, mainImageId) => {
+    setReordering(true);
+    try {
+      const response = await api.put(`/products/${product._id}/images/reorder`, {
+        imageIds: nextImages.map((img) => img._id),
+        mainImageId,
+      });
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Could not reorder images");
+      }
+      toast.success("Gallery order updated");
+      await refresh();
+    } catch (error) {
+      toast.error(error?.message || "Could not reorder images");
+    } finally {
+      setReordering(false);
+    }
+  };
+
+  const moveImage = (index, direction) => {
+    const images = [...(product.images ?? [])];
+    const target = index + direction;
+    if (target < 0 || target >= images.length) return;
+    const [picked] = images.splice(index, 1);
+    images.splice(target, 0, picked);
+    const currentMain = images.find((img) => img.isMain)?._id ?? images[0]?._id;
+    commitReorder(images, currentMain);
+  };
+
+  const setMainImage = (imageId) => {
+    const images = [...(product.images ?? [])];
+    commitReorder(images, imageId);
+  };
+
+  const setVarField = (key, value) => {
+    setVariantErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setVariantForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleAddVariant = async (event) => {
     event.preventDefault();
-    if (!variantForm.sku.trim()) {
-      toast.error("Variant SKU is required.");
+    if (savingVariant) return;
+
+    const nextErrors = {};
+    const sku = variantForm.sku.trim().toUpperCase();
+    const price = toRequiredNumber(variantForm.price);
+    const regularPrice = toOptionalNumber(variantForm.regularPrice);
+    const costPrice = toOptionalNumber(variantForm.costPrice);
+    const stock = toRequiredNumber(variantForm.stock);
+    const weight = toOptionalNumber(variantForm.weight);
+
+    if (sku.length < 2) nextErrors.sku = "SKU must be at least 2 characters";
+    if (!Number.isFinite(price)) nextErrors.price = "Required";
+    else if (price < 0) nextErrors.price = "Price cannot be negative";
+    if (regularPrice !== undefined && regularPrice < 0) nextErrors.regularPrice = "Cannot be negative";
+    if (costPrice !== undefined && costPrice < 0) nextErrors.costPrice = "Cannot be negative";
+    if (!Number.isFinite(stock)) nextErrors.stock = "Required";
+    else if (!Number.isInteger(stock) || stock < 0) nextErrors.stock = "Must be a non-negative integer";
+    if (weight !== undefined && weight < 0) nextErrors.weight = "Cannot be negative";
+
+    if (Object.keys(nextErrors).length > 0) {
+      setVariantErrors(nextErrors);
+      toast.error(Object.values(nextErrors)[0]);
       return;
     }
-    const price = Number(variantForm.price);
-    const regularPrice = Number(variantForm.regularPrice || variantForm.price);
-    const stock = Number(variantForm.stock);
-    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(regularPrice) || regularPrice <= 0) {
-      toast.error("Variant price must be greater than 0.");
-      return;
+
+    setSavingVariant(true);
+    setVariantErrors({});
+    try {
+      const variantPayload = {
+        sku,
+        size: variantForm.size.trim(),
+        color: variantForm.color.trim(),
+        price,
+        regularPrice: regularPrice ?? price,
+        stock,
+        ...(costPrice !== undefined ? { costPrice } : {}),
+        ...(weight !== undefined ? { weight } : {}),
+      };
+      const response = await api.post(`/products/${product._id}/variants`, {
+        variants: [variantPayload],
+      });
+      if (!response.data?.success) {
+        const err = new Error(response.data?.message || "Could not add variant");
+        err.errors = response.data?.errors;
+        throw err;
+      }
+      toast.success("Variant added");
+      setVariantForm({
+        size: "",
+        color: "",
+        sku: "",
+        price: "",
+        regularPrice: "",
+        costPrice: "",
+        stock: "",
+        weight: "",
+      });
+      await refresh();
+    } catch (error) {
+      const { fieldMap, message } = parseApiFieldErrors(error);
+      setVariantErrors(fieldMap);
+      toast.error(message);
+    } finally {
+      setSavingVariant(false);
     }
-    if (!Number.isInteger(stock) || stock < 0) {
-      toast.error("Stock must be a whole number (0 or greater).");
-      return;
-    }
-    action.mutate(
-      {
-        path: `products/${product._id}/variants`,
-        method: "POST",
-        body: {
-          variants: [
-            {
-              size: variantForm.size.trim(),
-              color: variantForm.color.trim(),
-              colorCode: variantForm.colorCode.trim(),
-              sku: variantForm.sku.trim().toUpperCase(),
-              price: Number(variantForm.price),
-              regularPrice: Number(variantForm.regularPrice || variantForm.price),
-              stock: Number(variantForm.stock),
-            },
-          ],
-        },
-      },
-      {
-        onSuccess: async () => {
-          toast.success("Variant added.");
-          setVariantForm((prev) => ({ ...prev, sku: "" }));
-          await refreshProduct();
-        },
-        onError: (err) => toast.error(err.message),
-      },
-    );
   };
 
-  const handleDeleteVariant = (variantId) => {
-    action.mutate(
-      { path: `products/${product._id}/variants/${variantId}`, method: "DELETE" },
-      {
-        onSuccess: async () => {
-          toast.success("Variant removed.");
-          await refreshProduct();
-        },
-        onError: (err) => toast.error(err.message),
-      },
-    );
+  const handleDeleteVariant = async (variantId) => {
+    setDeletingVariantId(variantId);
+    try {
+      const response = await api.delete(`/products/${product._id}/variants/${variantId}`);
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Could not delete variant");
+      }
+      toast.success("Variant deleted");
+      await refresh();
+    } catch (error) {
+      toast.error(error?.message || "Could not delete variant");
+    } finally {
+      setDeletingVariantId(null);
+    }
   };
 
   const images = product.images ?? [];
@@ -134,168 +279,262 @@ export function ProductMediaAndVariants({ product }) {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader
-          title="Product images"
-          description="Upload JPEG, PNG, or WebP photos (up to 5 MB each). The first image becomes the main cover."
-          action={
-            <>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                onChange={handleFilesSelected}
-                className="hidden"
-              />
-              <Button type="button" size="sm" loading={uploading} onClick={() => fileInputRef.current?.click()}>
-                <Upload className="size-4" /> Upload images
-              </Button>
-            </>
-          }
+      <div className="surface p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-ink-100 pb-4 dark:border-ink-800">
+          <div>
+            <h2 className="font-display text-lg font-bold text-ink-900 dark:text-white">
+              Product gallery ({images.length})
+            </h2>
+            <p className="mt-1 text-xs text-ink-400">
+              JPEG, PNG, WebP up to 5 MB. Reorder, set cover, replace, or remove images.
+            </p>
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-ink-200 bg-white px-3.5 py-2 text-xs font-semibold text-ink-800 shadow-xs transition-colors hover:border-brand-500 hover:text-brand-700 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100">
+            <ImagePlus className="size-4" />
+            {uploading ? "Uploading…" : "Upload images"}
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              disabled={uploading}
+              onChange={handleUpload}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        <input
+          ref={replaceInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleReplaceFile}
+          className="hidden"
         />
-        <CardBody>
-          {images.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 md:grid-cols-5">
-              {images.map((image) => (
-                <div key={image._id} className="group relative aspect-4/5 overflow-hidden rounded-xl border border-ink-100 bg-ink-50">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={image.url} alt={product.name} className="size-full object-cover" />
+
+        {images.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-ink-200 py-10 text-center text-xs text-ink-400 dark:border-ink-700">
+            No images uploaded yet. Upload your first product photo above.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {images.map((image, idx) => (
+              <div
+                key={image._id}
+                className="overflow-hidden rounded-xl border border-ink-200 bg-ink-50 dark:border-ink-700 dark:bg-ink-800"
+              >
+                <div className="relative aspect-[3/4] w-full overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- dynamic Cloudinary asset */}
+                  <img
+                    src={safeImageSrc(image.url)}
+                    alt={`${product.name} preview ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
                   {image.isMain && (
-                    <Badge tone="brand" className="absolute left-2 top-2">
-                      Main
-                    </Badge>
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-brand-700 px-2 py-0.5 text-[10px] font-bold text-white shadow">
+                      <Star className="size-2.5 fill-current" /> Cover
+                    </span>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteImage(image._id)}
-                    aria-label="Delete image"
-                    className="absolute right-2 top-2 flex size-8 items-center justify-center rounded-lg bg-white/90 text-red-600 opacity-0 shadow transition-opacity group-hover:opacity-100"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink-200 bg-ink-50/40 py-10 text-center transition-colors hover:border-brand-300 hover:bg-brand-50/30"
-            >
-              <ImagePlus className="size-7 text-brand-600" />
-              <p className="text-sm font-semibold text-ink-800">Click to upload product images</p>
-              <p className="text-xs text-ink-500">Select one or multiple photos to showcase this item</p>
-            </button>
-          )}
-        </CardBody>
-      </Card>
 
-      <Card>
-        <CardHeader
-          title="Variants & stock"
-          description="Customers need at least one active variant (size/color/stock) to add this item to their bag."
-          action={
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-500">
-              <Layers className="size-4 text-brand-600" /> {variants.length} variant{variants.length === 1 ? "" : "s"}
-            </span>
-          }
-        />
-        <CardBody className="space-y-6">
-          {variants.length > 0 && (
-            <div className="divide-y divide-ink-100 rounded-xl border border-ink-100">
-              {variants.map((variant) => (
-                <div key={variant._id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <div className="flex items-center gap-3">
-                    {variant.colorCode && (
-                      <span
-                        className="size-5 rounded-full border border-ink-200"
-                        style={{ backgroundColor: variant.colorCode }}
-                      />
-                    )}
-                    <div>
-                      <p className="font-semibold text-ink-900">
-                        {[variant.size, variant.color].filter(Boolean).join(" · ") || "Standard"}
-                      </p>
-                      <p className="font-mono text-[11px] text-ink-400">{variant.sku}</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="font-semibold text-ink-900">{formatBDT(variant.price)}</span>
-                    <Badge tone={variant.stock === 0 ? "danger" : variant.stock <= 5 ? "warning" : "success"}>
-                      {variant.stock} in stock
-                    </Badge>
-                    <Button
+                <div className="flex flex-wrap items-center justify-between gap-1 border-t border-ink-200 bg-white px-2 py-2 text-[11px] dark:border-ink-700 dark:bg-ink-900">
+                  <div className="flex items-center gap-0.5">
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteVariant(variant._id)}
-                      aria-label="Delete variant"
+                      disabled={idx === 0 || reordering}
+                      onClick={() => moveImage(idx, -1)}
+                      aria-label="Move image left"
+                      className="rounded p-1 text-ink-600 hover:bg-ink-100 disabled:opacity-30 dark:text-ink-300 dark:hover:bg-ink-800"
                     >
-                      <Trash2 className="size-4 text-red-600" />
-                    </Button>
+                      <ArrowLeft className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === images.length - 1 || reordering}
+                      onClick={() => moveImage(idx, 1)}
+                      aria-label="Move image right"
+                      className="rounded p-1 text-ink-600 hover:bg-ink-100 disabled:opacity-30 dark:text-ink-300 dark:hover:bg-ink-800"
+                    >
+                      <ArrowRight className="size-3.5" />
+                    </button>
+                    {!image.isMain && (
+                      <button
+                        type="button"
+                        disabled={reordering}
+                        onClick={() => setMainImage(image._id)}
+                        className="rounded px-1.5 py-0.5 font-semibold text-brand-700 hover:bg-brand-50"
+                      >
+                        Cover
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={replacingId === image._id}
+                      onClick={() => triggerReplace(image._id)}
+                      aria-label="Replace image"
+                      title="Replace image"
+                      className="rounded p-1 text-ink-600 hover:bg-ink-100 disabled:opacity-40 dark:text-ink-300 dark:hover:bg-ink-800"
+                    >
+                      <RefreshCw
+                        className={`size-3.5 ${replacingId === image._id ? "animate-spin" : ""}`}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingImageId === image._id}
+                      onClick={() => handleDeleteImage(image._id)}
+                      aria-label="Delete image"
+                      title="Delete image"
+                      className="rounded p-1 text-red-600 hover:bg-red-50 disabled:opacity-40 dark:hover:bg-red-950/30"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
-          <form onSubmit={handleAddVariant} className="rounded-2xl border border-ink-100 bg-ink-50/50 p-4 space-y-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-600">Add a variant</p>
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <Field label="Size">
-                <Input
-                  value={variantForm.size}
-                  onChange={(e) => setVariantForm({ ...variantForm, size: e.target.value })}
-                  placeholder="M"
-                />
-              </Field>
-              <Field label="Color">
-                <Input
-                  value={variantForm.color}
-                  onChange={(e) => setVariantForm({ ...variantForm, color: e.target.value })}
-                  placeholder="Ivory"
-                />
-              </Field>
-              <Field label="Hex">
-                <Input
-                  value={variantForm.colorCode}
-                  onChange={(e) => setVariantForm({ ...variantForm, colorCode: e.target.value })}
-                  placeholder="#8b2949"
-                />
-              </Field>
-              <Field label="Variant SKU" required>
-                <Input
-                  value={variantForm.sku}
-                  onChange={(e) => setVariantForm({ ...variantForm, sku: e.target.value })}
-                  placeholder="BF-0001-M"
-                />
-              </Field>
-              <Field label="Price (BDT)" required>
-                <Input
-                  type="number"
-                  min={0}
-                  value={variantForm.price}
-                  onChange={(e) => setVariantForm({ ...variantForm, price: Number(e.target.value) })}
-                />
-              </Field>
-              <Field label="Stock" required>
-                <Input
-                  type="number"
-                  min={0}
-                  value={variantForm.stock}
-                  onChange={(e) => setVariantForm({ ...variantForm, stock: Number(e.target.value) })}
-                />
-              </Field>
-            </div>
-            <div className="flex justify-end">
-              <Button type="submit" size="sm" loading={action.isPending}>
-                <Plus className="size-4" /> Add variant
-              </Button>
-            </div>
-          </form>
-        </CardBody>
-      </Card>
+      <div className="surface p-6">
+        <div className="mb-5 border-b border-ink-100 pb-4 dark:border-ink-800">
+          <h2 className="font-display text-lg font-bold text-ink-900 dark:text-white">
+            Size & color variants ({variants.length})
+          </h2>
+          <p className="mt-1 text-xs text-ink-400">
+            Pricing & stock per SKU. Optional cost price and weight are omitted when left empty.
+          </p>
+        </div>
+
+        {variants.length > 0 && (
+          <div className="mb-6 overflow-x-auto rounded-xl border border-ink-100 dark:border-ink-800">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-ink-50 text-ink-500 dark:bg-ink-800/60 dark:text-ink-300">
+                <tr>
+                  <th className="px-3 py-2.5 font-semibold">SKU</th>
+                  <th className="px-3 py-2.5 font-semibold">Size / Color</th>
+                  <th className="px-3 py-2.5 font-semibold">Price</th>
+                  <th className="px-3 py-2.5 font-semibold">Stock</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ink-100 dark:divide-ink-800">
+                {variants.map((item) => (
+                  <tr key={item._id}>
+                    <td className="px-3 py-2.5 font-mono font-semibold text-ink-800 dark:text-ink-100">
+                      {item.sku}
+                    </td>
+                    <td className="px-3 py-2.5 text-ink-600 dark:text-ink-300">
+                      {[item.size, item.color].filter(Boolean).join(" • ") || "Default"}
+                    </td>
+                    <td className="px-3 py-2.5 font-semibold text-ink-900 dark:text-white">
+                      {formatBDT(item.price)}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <Badge tone={item.stock > 0 ? "success" : "danger"}>
+                        {item.stock} in stock
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <button
+                        type="button"
+                        disabled={deletingVariantId === item._id}
+                        onClick={() => handleDeleteVariant(item._id)}
+                        className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                        aria-label={`Delete variant ${item.sku}`}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <form onSubmit={handleAddVariant} noValidate className="grid gap-3.5 sm:grid-cols-3">
+          <Field label="Variant SKU" required error={variantErrors.sku}>
+            <Input
+              value={variantForm.sku}
+              onChange={(e) => setVarField("sku", e.target.value.toUpperCase())}
+              placeholder={`${product.sku}-L`}
+            />
+          </Field>
+          <Field label="Size" error={variantErrors.size}>
+            <Input
+              value={variantForm.size}
+              onChange={(e) => setVarField("size", e.target.value)}
+              placeholder="L"
+            />
+          </Field>
+          <Field label="Color" error={variantErrors.color}>
+            <Input
+              value={variantForm.color}
+              onChange={(e) => setVarField("color", e.target.value)}
+              placeholder="Maroon"
+            />
+          </Field>
+          <Field label="Selling price (৳)" required error={variantErrors.price}>
+            <NumberInput
+              min={0}
+              allowDecimal
+              placeholder="0.00"
+              value={variantForm.price}
+              onChange={(v) => setVarField("price", v)}
+            />
+          </Field>
+          <Field label="Regular price (৳)" error={variantErrors.regularPrice}>
+            <NumberInput
+              min={0}
+              allowDecimal
+              placeholder="Optional"
+              value={variantForm.regularPrice}
+              onChange={(v) => setVarField("regularPrice", v)}
+            />
+          </Field>
+          <Field label="Cost price (৳)" error={variantErrors.costPrice}>
+            <NumberInput
+              min={0}
+              allowDecimal
+              placeholder="Optional"
+              value={variantForm.costPrice}
+              onChange={(v) => setVarField("costPrice", v)}
+            />
+          </Field>
+          <Field label="Stock quantity" required error={variantErrors.stock}>
+            <NumberInput
+              min={0}
+              allowDecimal={false}
+              placeholder="0"
+              value={variantForm.stock}
+              onChange={(v) => setVarField("stock", v)}
+            />
+          </Field>
+          <Field label="Weight (grams)" error={variantErrors.weight}>
+            <NumberInput
+              min={0}
+              allowDecimal={false}
+              placeholder="Optional"
+              value={variantForm.weight}
+              onChange={(v) => setVarField("weight", v)}
+            />
+          </Field>
+          <div className="flex items-end">
+            <Button
+              type="submit"
+              loading={savingVariant}
+              disabled={savingVariant}
+              className="w-full"
+            >
+              <Plus className="size-4" /> Add variant
+            </Button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

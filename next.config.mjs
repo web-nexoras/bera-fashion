@@ -8,6 +8,8 @@ const nextConfig = {
             { protocol: "https", hostname: "images.unsplash.com" },
             { protocol: "https", hostname: "wear-store.vercel.app" },
             { protocol: "https", hostname: "**" },
+            { protocol: "http", hostname: "127.0.0.1" },
+            { protocol: "http", hostname: "localhost" },
         ],
     },
     experimental: {

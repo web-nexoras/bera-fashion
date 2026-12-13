@@ -1,51 +1,102 @@
 "use client";
-import { useRouter, useParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { ProductForm } from "@/features/admin-dashboard/components/ProductForm";
-import { ProductMediaAndVariants } from "@/features/admin-dashboard/components/ProductMediaVariants";
-import { useAdminAction, useAdminQuery } from "@/features/admin-dashboard/api/adminQuery";
-import { PageHeading } from "@/components/ui/section-heading";
 
-export default function AdminProductEditPage() {
-  const router = useRouter();
-  const params = useParams();
-  const id = String(params.id ?? "");
+import { useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { ErrorState, Skeleton } from "@/components/ui/feedback";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { ProductForm } from "../../../components/ProductForm";
+import { ProductMediaVariants } from "../../../components/ProductMediaVariants";
+import {
+  parseApiFieldErrors,
+  useAdminAction,
+  useAdminList,
+  useAdminQuery,
+} from "../../../api/adminQuery";
+
+export default function AdminEditProductPage() {
+  const { id } = useParams();
   const queryClient = useQueryClient();
-  const update = useAdminAction();
-  const productQuery = useAdminQuery(["admin", "product", id], `products/${id}`);
+  const productQuery = useAdminQuery(["admin", "product", id], `/products/${id}`);
+  const categories = useAdminList(["admin", "categories"], "/categories?limit=100");
+  const brands = useAdminList(["admin", "brands"], "/brands?limit=100");
+  const action = useAdminAction();
+  const [serverErrors, setServerErrors] = useState({});
+
+  const handleUpdate = async (payload) => {
+    if (action.isPending) return;
+    setServerErrors({});
+    try {
+      await action.mutateAsync({
+        path: `/products/${id}`,
+        method: "PUT",
+        body: payload,
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "product", id] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "products"] }),
+        queryClient.invalidateQueries({ queryKey: ["products"] }),
+      ]);
+      toast.success("Product updated successfully");
+    } catch (error) {
+      const { fieldMap, message } = parseApiFieldErrors(error);
+      setServerErrors(fieldMap);
+      toast.error(message);
+    }
+  };
+
+  if (productQuery.isLoading) {
+    return (
+      <div className="space-y-4">
+        <Skeleton className="h-12 w-64" />
+        <Skeleton className="h-96 w-full rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (productQuery.isError || !productQuery.data) {
+    return (
+      <ErrorState
+        message={productQuery.error?.message || "Could not load this product."}
+        onRetry={() => productQuery.refetch()}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <PageHeading
-        title="Edit product"
-        description={`Updating ${productQuery.data?.name ?? "catalogue item"}.`}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <SectionHeading
+          eyebrow="Catalog"
+          title={productQuery.data.name}
+          description={`SKU: ${productQuery.data.sku}`}
+        />
+        <Link href="/admin/products">
+          <Button variant="outline" size="sm">
+            <ArrowLeft className="size-4" /> Back to products
+          </Button>
+        </Link>
+      </div>
 
       <ProductForm
-        initial={productQuery.data ?? undefined}
-        loading={productQuery.isFetching && !productQuery.data}
-        pending={update.isPending}
-        title="Edit product details"
-        description="Update pricing, taxonomy and merchandising flags."
-        onSubmit={(values) =>
-          update.mutate(
-            { path: `products/${id}`, method: "PUT", body: values },
-            {
-              onSuccess: () => {
-                toast.success("Product updated successfully.");
-                void queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
-                void queryClient.invalidateQueries({ queryKey: ["admin", "product", id] });
-                void queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
-                router.push("/admin/products");
-              },
-              onError: (error) => toast.error(error.message),
-            },
-          )
-        }
+        key={productQuery.data._id}
+        initial={productQuery.data}
+        categories={categories.data.items}
+        brands={brands.data.items}
+        onSubmit={handleUpdate}
+        submitting={action.isPending}
+        submitLabel="Update product"
+        serverErrors={serverErrors}
       />
 
-      {productQuery.data && <ProductMediaAndVariants product={productQuery.data} />}
+      <ProductMediaVariants
+        product={productQuery.data}
+        onUpdated={() => productQuery.refetch()}
+      />
     </div>
   );
 }

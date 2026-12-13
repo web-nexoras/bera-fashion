@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { DataTable } from "@/components/ui/data-table";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { NumberInput, toRequiredNumber } from "@/components/ui/number-input";
 import { Modal } from "@/components/ui/modal";
 import { Tabs } from "@/components/ui/tabs";
 import { PageHeading } from "@/components/ui/section-heading";
@@ -21,7 +22,7 @@ export default function AdminInventoryPage() {
     const [tab, setTab] = useState("all");
     const [search, setSearch] = useState("");
     const [target, setTarget] = useState(null);
-    const [form, setForm] = useState({ quantity: 1, type: "increment", notes: "" });
+    const [form, setForm] = useState({ quantity: "", type: "increment", notes: "" });
     const items = overrides ?? data.items;
     const lowStock = items.filter((item) => item.stock > 0 && item.stock <= (item.lowStockThreshold ?? 8));
     const outOfStock = items.filter((item) => item.stock === 0);
@@ -34,13 +35,17 @@ export default function AdminInventoryPage() {
     }, [tab, lowStock, outOfStock, items, search]);
     const openAdjust = (item) => {
         setTarget(item);
-        setForm({ quantity: 1, type: "increment", notes: "" });
+        setForm({ quantity: "", type: "increment", notes: "" });
     };
     const submitAdjust = (event) => {
         event.preventDefault();
         if (!target)
             return;
-        const quantity = Math.max(1, Number(form.quantity) || 1);
+        const quantity = toRequiredNumber(form.quantity);
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            toast.error("Quantity must be at least 1.");
+            return;
+        }
         adjust.mutate({
             path: "inventory/adjust",
             method: "POST",
@@ -145,7 +150,7 @@ export default function AdminInventoryPage() {
             </Select>
           </Field>
           <Field label="Quantity" required>
-            <Input type="number" min={1} value={form.quantity} onChange={(event) => setForm({ ...form, quantity: Number(event.target.value) })}/>
+            <NumberInput min={1} allowDecimal={false} value={form.quantity} placeholder="0" onChange={(quantity) => setForm({ ...form, quantity })}/>
           </Field>
           <Field label="Notes" hint="Optional, for your records">
             <Textarea value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} placeholder="e.g. Warehouse restock"/>
