@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { safeImageSrc } from "@/lib/utils";
 
 export function CategoryShowcase({ categories = [] }) {
   return (
@@ -22,7 +23,7 @@ export function CategoryShowcase({ categories = [] }) {
           >
             {category.image && (
               <Image
-                src={category.image}
+                src={safeImageSrc(category.image)}
                 alt={category.name}
                 fill
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"

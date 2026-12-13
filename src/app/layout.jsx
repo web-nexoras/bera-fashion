@@ -10,12 +10,12 @@ export const metadata = {
     description: SITE.description,
     keywords: [
         "BERA Fashion",
-        "women fashion Bangladesh",
-        "skirts",
-        "palazzo",
         "winter collection Bangladesh",
-        "men and boys clothing Dhaka",
-        "online shopping Dhaka",
+        "ladies sweater Dhaka",
+        "women sweatshirts",
+        "mens turtleneck sweater",
+        "mens highneck sweater",
+        "winter knitwear Bangladesh",
     ],
     alternates: { canonical: "/" },
     openGraph: {

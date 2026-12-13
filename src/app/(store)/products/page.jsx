@@ -3,8 +3,8 @@ export { default } from "@/features/shop/products/ProductsPage";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Shop All Products",
+  title: "Shop Winter Collection",
   description:
-    "Browse Skirts, Palazzo, Winter Collection for Women & Men/Boys, and everyday tailoring at BERA Fashion Atelier.",
+    "Browse Ladies Sweaters, Cozy Sweatshirts, Men's High-Neck & Turtleneck Sweaters, and Winter Knitwear at BERA Fashion Atelier.",
   alternates: { canonical: "/products" },
 };

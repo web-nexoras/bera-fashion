@@ -15,13 +15,13 @@ export const HERO_SLIDES = [
   },
   {
     image: "/images/hero-banner-2.jpg",
-    eyebrow: "New arrivals · 2026",
-    titlePrefix: "Flow into your",
-    titleHighlight: "own",
-    titleSuffix: "story.",
-    copy: "Palazzo drapes, full-sleeve elegance and effortless layers — meet the pieces that move beautifully with you, every single day.",
+    eyebrow: "Winter Knitwear · 2026",
+    titlePrefix: "Warmth tailored to",
+    titleHighlight: "your",
+    titleSuffix: "style.",
+    copy: "Ladies cable-knit sweaters, cozy fleece sweatshirts, and refined men's high-neck turtlenecks crafted for crisp winter days.",
     href: "/products?isNewArrival=true",
-    cta: "Explore new arrivals",
+    cta: "Explore winter edit",
   },
   {
     image: "/images/hero-banner-3.jpg",
@@ -39,12 +39,12 @@ export const HERO_SLIDES = [
 export const PROMO_BANNERS = {
   left: {
     image: unsplashPhoto("photo-1581044777550-4cfa60707c03", 1200),
-    alt: "Seasonal editorial",
-    eyebrow: "Full sleeve collection",
-    title: "Effortless style, every sleeve",
-    copy: "Elegant full-sleeve tops and statement pieces crafted for the modern woman — from daily wear to special occasions.",
+    alt: "Winter knitwear editorial",
+    eyebrow: "Winter sweater edit",
+    title: "Soft knits, lasting warmth",
+    copy: "Ladies cable sweaters, ribbed turtlenecks and sweet cozy sweatshirts crafted for everyday winter comfort.",
     href: "/products?isNewArrival=true",
-    cta: "Discover the edit",
+    cta: "Discover sweaters",
   },
   right: {
     image: unsplashPhoto("photo-1588117305388-c2631a279f82", 1200),
