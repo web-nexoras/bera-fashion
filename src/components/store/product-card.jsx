@@ -58,7 +58,7 @@ export function ProductCard({ product, priority = false }) {
       <div className="p-4">
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="truncate text-[10px] font-bold uppercase tracking-wider text-ink-400">
-            {typeof product.brand === "object" ? product.brand.name : "BERA"}
+            {product.brand?.name || "BERA"}
           </span>
           <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-500">
             <Star className="size-3 fill-gold-500 text-gold-500"/>

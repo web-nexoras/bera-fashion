@@ -15,7 +15,7 @@ export function CategoryShowcase({ categories = [] }) {
         href="/categories"
       />
       <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-        {categories.slice(0, 8).map((category) => (
+        {categories.filter(Boolean).slice(0, 8).map((category) => (
           <Link
             key={category._id}
             href={`/categories/${category.slug}`}

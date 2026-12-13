@@ -38,10 +38,10 @@ async function forward(request, context) {
     const adminRead = /^(admin\/|users\/admin\/|orders\/admin\/|payments\/admin\/|returns\/admin\/|inventory(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$)|settings(?:\/|$))/.test(apiPathname);
     const adminMutation = method !== "GET" && /^(inventory(?:\/|$)|products(?:\/|$)|brands(?:\/|$)|categories(?:\/|$)|shipping(?:\/|$)|settings(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$))/.test(apiPathname);
     const requiresAdmin = adminRead || adminMutation;
-    if (requiresAccount && (!session || session.user.isBlocked)) {
+    if (requiresAccount && (!session || session.user?.isBlocked)) {
         return NextResponse.json({ success: false, message: "Please sign in to continue.", data: null }, { status: 401 });
     }
-    if (requiresAdmin && (session?.user.role !== "admin" || session.user.isBlocked)) {
+    if (requiresAdmin && (session?.user?.role !== "admin" || session.user?.isBlocked)) {
         return NextResponse.json({ success: false, message: "Administrator access required.", data: null }, { status: 403 });
     }
     let envelope;

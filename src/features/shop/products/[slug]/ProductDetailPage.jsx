@@ -19,9 +19,9 @@ export default async function ProductDetailPage({ params, }) {
     if (!product)
         notFound();
     const related = relatedEnvelope.data ?? [];
-    const categoryName = typeof product.category === "object" ? product.category.name : "Collection";
-    const categorySlug = typeof product.category === "object" ? product.category.slug : undefined;
-    const brandName = typeof product.brand === "object" ? product.brand?.name : SITE.name;
+    const categoryName = product.category?.name || "Collection";
+    const categorySlug = product.category?.slug || undefined;
+    const brandName = product.brand?.name || SITE.name;
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
     const activeVariants = (product.variants ?? []).filter((v) => v.isActive !== false);
     const inStock = activeVariants.some((v) => Number(v.stock ?? 0) > 0);

@@ -50,8 +50,8 @@ export function ProductDetail({ product }) {
     const stock = selectedVariant?.stock ?? 0;
     const stockTone = stock === 0 ? "danger" : stock <= 5 ? "warning" : "success";
     const stockLabel = stock === 0 ? "Sold out" : stock <= 5 ? `Only ${stock} left` : "In stock";
-    const categoryName = typeof product.category === "object" ? product.category.name : "Collection";
-    const brandName = typeof product.brand === "object" ? product.brand?.name : undefined;
+    const categoryName = product.category?.name || "Collection";
+    const brandName = product.brand?.name || undefined;
     const changeColor = (name) => {
         const variants = variantList.filter((variant) => (variant.color ?? "Default") === name && variant.isActive);
         const colorIndex = colorOptions.findIndex((color) => color.name === name);
