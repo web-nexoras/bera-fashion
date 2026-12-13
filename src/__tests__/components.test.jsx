@@ -12,6 +12,8 @@ import { UserAvatar } from "@/components/shared/user-avatar";
 import { ThemeProvider } from "@/components/shared/theme-provider";
 import { ProfileMenu } from "@/components/shared/profile-menu";
 import { ProductForm } from "@/features/admin-dashboard/components/ProductForm";
+import { SSLCommerzPayModal } from "@/components/store/sslcommerz-pay-modal";
+import * as ordersApi from "@/api/orders.js";
 
 const mockLogout = vi.fn().mockResolvedValue(undefined);
 const mockPush = vi.fn();
@@ -95,7 +97,7 @@ describe("UserAvatar", () => {
 });
 
 describe("ProfileMenu", () => {
-  it("opens clean dropdown with My Profile, Settings, Billing (when allowed), Logout and closes on Escape", async () => {
+  it("opens clean dropdown with only Settings and Logout and closes on Escape", async () => {
     const user = userEvent.setup();
     render(
       <ThemeProvider>
@@ -107,12 +109,12 @@ describe("ProfileMenu", () => {
     await user.click(trigger);
 
     expect(screen.getByRole("menu")).toBeInTheDocument();
-    expect(screen.getByText("nadia@bera.test")).toBeInTheDocument();
-    const profileLink = screen.getByRole("menuitem", { name: /my profile/i });
-    expect(profileLink).toHaveAttribute("href", "/dashboard/settings/profile");
-    expect(screen.getByRole("menuitem", { name: /^settings$/i })).toHaveAttribute("href", "/admin/settings");
-    expect(screen.getByRole("menuitem", { name: /^billing$/i })).toHaveAttribute("href", "/admin/transactions");
+    const menuItems = screen.getAllByRole("menuitem");
+    expect(menuItems).toHaveLength(2);
+    expect(screen.getByRole("menuitem", { name: /^settings$/i })).toHaveAttribute("href", "/dashboard/settings");
     expect(screen.getByRole("menuitem", { name: /^logout$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /my profile/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /^billing$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /admin console/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/^admin$/i)).not.toBeInTheDocument();
 
@@ -145,5 +147,52 @@ describe("ProductForm", () => {
 
     const submitBtn = screen.getByRole("button", { name: /save product/i });
     expect(submitBtn).toBeDisabled();
+  });
+});
+
+describe("SSLCommerzPayModal", () => {
+  it("renders payment popup details, surfaces errors, and shows gateway redirect link", async () => {
+    const user = userEvent.setup();
+    const order = {
+      _id: "65f000000000000000000999",
+      orderNumber: "BF-2026-0999",
+      items: [{ name: "Cashmere Sweater", quantity: 1 }],
+      pricing: { total: 2450 },
+    };
+
+    const spy = vi
+      .spyOn(ordersApi, "initiateOrderPayment")
+      .mockResolvedValueOnce({ success: false, message: "Gateway busy" })
+      .mockResolvedValueOnce({
+        success: true,
+        data: { gatewayUrl: "https://sandbox.sslcommerz.com/gw/session-1", tranId: "NF-123" },
+      });
+
+    render(
+      <SSLCommerzPayModal
+        open={true}
+        order={order}
+        initialError="Initial timeout"
+        onClose={() => {}}
+      />
+    );
+
+    expect(screen.getByText("Complete SSLCommerz Payment")).toBeInTheDocument();
+    expect(screen.getByText("BF-2026-0999")).toBeInTheDocument();
+    expect(screen.getByText("bKash")).toBeInTheDocument();
+    expect(screen.getByText("Initial timeout")).toBeInTheDocument();
+
+    const retryBtn = screen.getByRole("button", { name: /retry sslcommerz/i });
+    await user.click(retryBtn);
+    expect(await screen.findByText("Gateway busy")).toBeInTheDocument();
+
+    const retryAgainBtn = screen.getByRole("button", { name: /retry sslcommerz/i });
+    await user.click(retryAgainBtn);
+
+    expect(await screen.findByText(/payment session ready/i)).toBeInTheDocument();
+    const openLink = screen.getByRole("link", { name: /open sslcommerz gateway/i });
+    expect(openLink).toHaveAttribute("href", "https://sandbox.sslcommerz.com/gw/session-1");
+    expect(spy).toHaveBeenCalledWith(order._id);
+    spy.mockRestore();
   });
 });

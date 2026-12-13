@@ -25,9 +25,64 @@ process.env.REDIS_HOST = '127.0.0.1';
 process.env.REDIS_PORT = '1';
 
 const mongoose = require(path.join(backendRoot, 'node_modules/mongoose'));
+const axios = require(path.join(backendRoot, 'node_modules/axios'));
 const nodemailer = require(path.join(backendRoot, 'node_modules/nodemailer'));
 const { MongoMemoryReplSet } = require(path.join(backendRoot, 'node_modules/mongodb-memory-server'));
 const cloudinaryConfig = require(path.join(backendRoot, 'src/config/cloudinary'));
+
+const sslSessions = new Map();
+const failedOrdersOnce = new Set();
+const originalAxiosPost = axios.post.bind(axios);
+const originalAxiosGet = axios.get.bind(axios);
+
+axios.post = async (url, body, config) => {
+  if (typeof url === 'string' && url.includes('/gwprocess/')) {
+    const params = new URLSearchParams(String(body || ''));
+    const tranId = params.get('tran_id');
+    const totalAmount = params.get('total_amount');
+    const orderId = params.get('value_a');
+    // Fail the first init attempt per order to exercise the Checkout retry popup, then succeed on retry.
+    if (orderId && !failedOrdersOnce.has(orderId)) {
+      failedOrdersOnce.add(orderId);
+      return { data: { status: 'FAILED', failedreason: 'Simulated gateway timeout' } };
+    }
+    sslSessions.set(tranId, {
+      tranId,
+      amount: totalAmount,
+      successUrl: params.get('success_url'),
+      failUrl: params.get('fail_url'),
+      cancelUrl: params.get('cancel_url'),
+    });
+    return {
+      data: {
+        status: 'SUCCESS',
+        sessionkey: `e2e-sess-${tranId}`,
+        GatewayPageURL: `http://127.0.0.1:5055/e2e-sslcommerz-gateway?tran_id=${encodeURIComponent(tranId)}`,
+      },
+    };
+  }
+  return originalAxiosPost(url, body, config);
+};
+
+axios.get = async (url, config) => {
+  if (typeof url === 'string' && url.includes('/validator/api/validationserverAPI.php')) {
+    const valId = config?.params?.val_id || '';
+    const session = Array.from(sslSessions.values()).find((entry) => `VAL-${entry.tranId}` === valId);
+    if (!session) {
+      return { data: { status: 'FAILED' } };
+    }
+    return {
+      data: {
+        status: 'VALID',
+        tran_id: session.tranId,
+        val_id: valId,
+        amount: session.amount,
+        currency_type: 'BDT',
+      },
+    };
+  }
+  return originalAxiosGet(url, config);
+};
 
 // 1x1 maroon PNG bytes so uploaded images load cleanly in browser without external calls
 const SAMPLE_PNG = Buffer.from(
@@ -77,6 +132,28 @@ wrapperApp.get('/e2e-assets/:name', (req, res) => {
   res.setHeader('Content-Type', 'image/png');
   res.setHeader('Cache-Control', 'no-store');
   res.send(buf);
+});
+wrapperApp.get('/e2e-sslcommerz-gateway', (req, res) => {
+  const tranId = String(req.query.tran_id || '');
+  const session = sslSessions.get(tranId);
+  if (!session) {
+    res.status(404).send('Unknown SSLCommerz test session');
+    return;
+  }
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(`<!doctype html>
+    <html>
+      <body style="font-family:sans-serif;padding:24px;">
+        <h1>SSLCommerz Sandbox Simulator</h1>
+        <p>Transaction: ${tranId} · Amount: BDT ${session.amount}</p>
+        <form method="POST" action="${session.successUrl}">
+          <input type="hidden" name="tran_id" value="${tranId}" />
+          <input type="hidden" name="val_id" value="VAL-${tranId}" />
+          <input type="hidden" name="status" value="VALID" />
+          <button type="submit">Confirm Sandbox Payment</button>
+        </form>
+      </body>
+    </html>`);
 });
 wrapperApp.use(app);
 

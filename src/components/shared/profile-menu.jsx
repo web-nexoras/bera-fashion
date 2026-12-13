@@ -3,16 +3,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CreditCard, LogOut, Settings, User as UserIcon } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { cn } from "@/lib/utils";
-
-const BILLING_PATH_BY_ROLE = {
-  admin: "/admin/transactions",
-  customer: "/account/transactions",
-};
 
 export function ProfileMenu({ size = "sm", align = "right", className }) {
   const router = useRouter();
@@ -57,10 +52,6 @@ export function ProfileMenu({ size = "sm", align = "right", className }) {
 
   if (!user) return null;
 
-  const isAdmin = user.role === "admin";
-  const settingsHref = isAdmin ? "/admin/settings" : "/account/settings";
-  const billingHref = BILLING_PATH_BY_ROLE[user.role] ?? null;
-
   const handleLogout = async () => {
     setOpen(false);
     await logout();
@@ -89,38 +80,13 @@ export function ProfileMenu({ size = "sm", align = "right", className }) {
           role="menu"
           aria-label="Account menu"
           className={cn(
-            "absolute top-full z-50 mt-2.5 w-[min(15.5rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-2xl border border-ink-200/80 bg-white shadow-lift transition-all duration-150 animate-fade-up dark:border-ink-700 dark:bg-ink-900",
+            "absolute top-full z-50 mt-2.5 w-44 origin-top-right overflow-hidden rounded-2xl border border-ink-200/80 bg-white shadow-lift transition-all duration-150 animate-fade-up dark:border-ink-700 dark:bg-ink-900",
             align === "left" ? "left-0" : "right-0",
           )}
         >
-          <Link
-            href="/dashboard/settings/profile"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-3 border-b border-ink-100 p-3.5 transition-colors hover:bg-brand-50/50 dark:border-ink-800 dark:hover:bg-ink-800/60"
-          >
-            <UserAvatar src={user.avatar} name={user.name} size="md" online />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-ink-900 dark:text-white">
-                {user.name}
-              </p>
-              <p className="truncate text-xs text-ink-500 dark:text-ink-300">
-                {user.email}
-              </p>
-            </div>
-          </Link>
-
           <div className="p-1.5 text-sm">
             <Link
-              href="/dashboard/settings/profile"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-[#800000] focus:bg-brand-50 focus:outline-none dark:text-ink-200 dark:hover:bg-ink-800"
-            >
-              <UserIcon className="size-4 text-ink-400" />
-              My Profile
-            </Link>
-            <Link
-              href={settingsHref}
+              href="/dashboard/settings"
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-[#800000] focus:bg-brand-50 focus:outline-none dark:text-ink-200 dark:hover:bg-ink-800"
@@ -128,19 +94,8 @@ export function ProfileMenu({ size = "sm", align = "right", className }) {
               <Settings className="size-4 text-ink-400" />
               Settings
             </Link>
-            {billingHref && (
-              <Link
-                href={billingHref}
-                role="menuitem"
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-[#800000] focus:bg-brand-50 focus:outline-none dark:text-ink-200 dark:hover:bg-ink-800"
-              >
-                <CreditCard className="size-4 text-ink-400" />
-                Billing
-              </Link>
-            )}
 
-            <div className="my-1.5 border-t border-ink-100 dark:border-ink-800" />
+            <div className="my-1 border-t border-ink-100 dark:border-ink-800" />
 
             <button
               type="button"

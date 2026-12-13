@@ -5,14 +5,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Package } from "lucide-react";
+import { ArrowRight, CreditCard, Package } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/ui/section-heading";
 import { Tabs } from "@/components/ui/tabs";
+import { SSLCommerzPayModal } from "@/components/store/sslcommerz-pay-modal";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { getMyOrders } from "@/api/orders.js";
 import { formatBDT, formatDate, safeImageSrc } from "@/lib/utils";
@@ -33,6 +34,7 @@ export default function OrdersPage() {
   const { refresh: refreshCart } = useCart();
   const handledPaid = useRef(false);
   const [active, setActive] = useState("all");
+  const [payOrder, setPayOrder] = useState(null);
 
   useEffect(() => {
     if (!paidReturn || handledPaid.current) return;
@@ -153,9 +155,18 @@ export default function OrdersPage() {
                   {formatBDT(order.pricing?.total ?? 0)}
                 </span>
               </p>
-              <ButtonLink href={`/account/orders/${order._id}`} variant="outline" size="sm">
-                View details <ArrowRight className="size-3.5" />
-              </ButtonLink>
+              <div className="flex flex-wrap items-center gap-2">
+                {order.paymentMethod === "sslcommerz" &&
+                  order.orderStatus === "pending" &&
+                  ["pending", "failed"].includes(order.paymentStatus) && (
+                    <Button size="sm" onClick={() => setPayOrder(order)}>
+                      <CreditCard className="size-3.5" /> Pay Now
+                    </Button>
+                  )}
+                <ButtonLink href={`/account/orders/${order._id}`} variant="outline" size="sm">
+                  View details <ArrowRight className="size-3.5" />
+                </ButtonLink>
+              </div>
             </div>
           </Card>
         );
@@ -179,6 +190,12 @@ export default function OrdersPage() {
               : orders.filter((order) => order.orderStatus === filter.id).length,
           content,
         }))}
+      />
+
+      <SSLCommerzPayModal
+        open={Boolean(payOrder)}
+        order={payOrder}
+        onClose={() => setPayOrder(null)}
       />
     </div>
   );

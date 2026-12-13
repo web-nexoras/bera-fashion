@@ -2,7 +2,7 @@ const configuredApiBaseUrl = process.env.API_BASE_URL;
 export const API_BASE_URL = (configuredApiBaseUrl ?? "http://localhost:5000/api/v1").replace(/\/$/, "");
 export const SESSION_ID_COOKIE = "bera_session_id";
 export const AUTH_COOKIE = process.env.AUTH_COOKIE_NAME ?? "bera_auth";
-export const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS) || 15000;
+export const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS) || 30000;
 
 const DEFAULT_LOCAL_PORTS = [5000, 5001, 5002, 5003, 5004, 5005];
 const CACHE_TTL_MS = 15000;

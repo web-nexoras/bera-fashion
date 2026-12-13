@@ -5,13 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, CheckCircle2, MapPin, Package, XCircle } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, CreditCard, MapPin, Package, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/ui/section-heading";
+import { SSLCommerzPayModal } from "@/components/store/sslcommerz-pay-modal";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { cancelMyOrder, getMyOrder } from "@/api/orders.js";
 import { formatBDT, formatDateTime, safeImageSrc, titleCase } from "@/lib/utils";
@@ -22,10 +23,12 @@ export default function OrderDetailPage() {
   const id = params?.id ?? "";
   const isPaidReturn = searchParams.get("paid") === "1";
   const isNewlyPlaced = searchParams.get("placed") === "1";
+  const shouldAutoOpenPay = searchParams.get("pay") === "1";
   const queryClient = useQueryClient();
   const { refresh: refreshCart } = useCart();
   const handledConfirmation = useRef(false);
   const [cancelling, setCancelling] = useState(false);
+  const [manualPayOpen, setManualPayOpen] = useState(null);
 
   useEffect(() => {
     if ((!isPaidReturn && !isNewlyPlaced) || handledConfirmation.current) return;
@@ -50,6 +53,14 @@ export default function OrderDetailPage() {
 
   const order = orderQuery.data;
   const canCancel = Boolean(order && ["pending", "confirmed", "processing"].includes(order.orderStatus));
+  const needsOnlinePayment = Boolean(
+    order &&
+      order.paymentMethod === "sslcommerz" &&
+      order.orderStatus === "pending" &&
+      ["pending", "failed"].includes(order.paymentStatus)
+  );
+  const payOpen = manualPayOpen !== null ? manualPayOpen : shouldAutoOpenPay && needsOnlinePayment;
+  const setPayOpen = setManualPayOpen;
 
   const cancelOrder = async () => {
     if (!order) return;
@@ -150,6 +161,27 @@ export default function OrderDetailPage() {
         </div>
       )}
 
+      {needsOnlinePayment && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-4 text-amber-950 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600" />
+            <div>
+              <p className="text-sm font-bold">
+                {order.paymentStatus === "failed"
+                  ? "Online payment was not completed"
+                  : "Awaiting SSLCommerz payment"}
+              </p>
+              <p className="mt-0.5 text-xs opacity-85">
+                Complete your SSLCommerz payment ({formatBDT(pricing.total ?? 0)}) to confirm this order.
+              </p>
+            </div>
+          </div>
+          <Button size="sm" onClick={() => setPayOpen(true)}>
+            <CreditCard className="size-3.5" /> Pay Now with SSLCommerz
+          </Button>
+        </div>
+      )}
+
       <Card className="mb-6 flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="flex flex-wrap items-center gap-6">
           <div>
@@ -171,17 +203,24 @@ export default function OrderDetailPage() {
             </p>
           </div>
         </div>
-        {canCancel && (
-          <Button
-            variant="outline"
-            size="sm"
-            loading={cancelling}
-            onClick={() => void cancelOrder()}
-            className="text-red-600 hover:border-red-200 hover:bg-red-50"
-          >
-            <XCircle className="size-3.5" /> Cancel order
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {needsOnlinePayment && (
+            <Button size="sm" onClick={() => setPayOpen(true)}>
+              <CreditCard className="size-3.5" /> Pay Now
+            </Button>
+          )}
+          {canCancel && (
+            <Button
+              variant="outline"
+              size="sm"
+              loading={cancelling}
+              onClick={() => void cancelOrder()}
+              className="text-red-600 hover:border-red-200 hover:bg-red-50"
+            >
+              <XCircle className="size-3.5" /> Cancel order
+            </Button>
+          )}
+        </div>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -316,6 +355,12 @@ export default function OrderDetailPage() {
           </ButtonLink>
         </div>
       </div>
+
+      <SSLCommerzPayModal
+        open={payOpen}
+        order={order}
+        onClose={() => setPayOpen(false)}
+      />
     </div>
   );
 }

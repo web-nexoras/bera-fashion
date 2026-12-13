@@ -134,16 +134,15 @@ test.describe("BERA Fashion E2E Suite", () => {
     await page.reload();
     await expect(page.getByPlaceholder("Your full name")).toHaveValue("Rafiul Hasan");
 
-    // Open clean ProfileMenu dropdown (My Profile, Settings, Billing, Logout)
+    // Open clean ProfileMenu dropdown (only Settings + Logout, identical for user and admin)
     const menuTriggers = page.getByRole("button", { name: /open profile menu/i });
     await menuTriggers.first().click();
     await expect(page.getByRole("menu", { name: /account menu/i })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: /my profile/i })).toHaveAttribute(
+    await expect(page.getByRole("menuitem")).toHaveCount(2);
+    await expect(page.getByRole("menuitem", { name: /^settings$/i })).toHaveAttribute(
       "href",
-      "/dashboard/settings/profile",
+      "/dashboard/settings",
     );
-    await expect(page.getByRole("menuitem", { name: /^settings$/i })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: /^billing$/i })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: /^logout$/i })).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -182,6 +181,25 @@ test.describe("BERA Fashion E2E Suite", () => {
       await page.waitForLoadState("networkidle");
       await expect(page.getByText(/We hit a snag/i)).toHaveCount(0);
     }
+
+    // Admin ProfileMenu must match customer menu: strictly Settings + Logout
+    await page.getByRole("button", { name: /open profile menu/i }).first().click();
+    await expect(page.getByRole("menu", { name: /account menu/i })).toBeVisible();
+    await expect(page.getByRole("menuitem")).toHaveCount(2);
+    await expect(page.getByRole("menuitem", { name: /^settings$/i })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /^logout$/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // Verify improved Update order status modal (in-modal status cards, no overflowing native select)
+    await page.goto("/admin/orders");
+    await page.waitForLoadState("networkidle");
+    const updateBtn = page.getByRole("button", { name: /^Update$/i }).first();
+    await expect(updateBtn).toBeVisible({ timeout: 10_000 });
+    await updateBtn.click();
+    await expect(page.getByRole("dialog", { name: /update order status/i })).toBeVisible();
+    await expect(page.getByText(/Current status/i)).toBeVisible();
+    await snap(page, testInfo.project.name, "admin-order-status-modal");
+    await page.getByRole("dialog").getByRole("button", { name: /^Cancel$/i }).click();
 
     // Create category with cover image on /admin/categories
     await page.goto("/admin/categories");
@@ -270,7 +288,7 @@ test.describe("BERA Fashion E2E Suite", () => {
 
   test("storefront wishlist, cart optimistic quantity, and guest checkout auth guard", async ({
     page,
-  }) => {
+  }, testInfo) => {
     const tracker = trackBrowserErrors(page);
 
     await page.goto("/products/crimson-cable-knit-ladies-sweater");
@@ -285,6 +303,41 @@ test.describe("BERA Fashion E2E Suite", () => {
     // Unauthenticated user proceeding to checkout is redirected cleanly to auth page with next=/checkout
     await page.goto("/checkout");
     await expect(page).toHaveURL(/\/(sign-in|sign-up)/);
+
+    // Sign in as customer -> checkout with SSLCommerz -> retry popup -> simulated gateway -> verified paid order!
+    await signInViaUi(page, "ayesha.berademo@gmail.com", "Customer@123456");
+    await page.goto("/products/crimson-cable-knit-ladies-sweater");
+    await page.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
+    await expect(page.getByText(/added to/i).first()).toBeVisible();
+
+    await page.goto("/checkout");
+    await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
+    await page.locator('input[name="recipientName"]').fill("Ayesha Demo");
+    await page.locator('input[name="phone"]').fill("01712345678");
+    await page.locator('input[name="addressLine1"]').fill("House 12, Road 5, Banani");
+    await page.locator('input[name="city"]').fill("Dhaka");
+    await page.locator('input[name="district"]').fill("Dhaka");
+    await page.getByText("SSLCommerz").first().click();
+
+    await page.getByRole("button", { name: /review & pay/i }).click();
+    await expect(page.getByRole("dialog", { name: /complete online payment/i })).toBeVisible();
+    await page.getByRole("button", { name: /proceed to pay/i }).click();
+
+    // First init fails cleanly in E2E harness -> stays in retry popup with error + Retry SSLCommerz button
+    await expect(page.getByRole("dialog", { name: /complete sslcommerz payment/i })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText(/simulated gateway timeout/i)).toBeVisible();
+    await snap(page, testInfo.project.name, "sslcommerz-popup");
+
+    await page.getByRole("button", { name: /retry sslcommerz/i }).click();
+    await page.waitForURL(/e2e-sslcommerz-gateway/, { timeout: 15_000 });
+    await page.getByRole("button", { name: /confirm sandbox payment/i }).click();
+
+    await page.waitForURL(/\/account\/orders\/[a-f0-9]{24}/i, { timeout: 15_000 });
+    await expect(page.getByText(/Payment verified & order confirmed/i)).toBeVisible({
+      timeout: 10_000,
+    });
 
     expect(tracker.pageErrors).toEqual([]);
     expect(tracker.failedRequests).toEqual([]);

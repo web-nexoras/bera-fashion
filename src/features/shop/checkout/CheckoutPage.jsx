@@ -7,10 +7,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
-import { AlertCircle, ArrowLeft, CreditCard, Lock, MapPin, Plus, RotateCcw, ShieldCheck, TicketPercent, Truck, Wallet, } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, CreditCard, ExternalLink, Lock, MapPin, Plus, RotateCcw, ShieldCheck, TicketPercent, Truck, Wallet, } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { OrderSummary } from "@/components/store/order-summary";
+import { SSLCommerzPayModal } from "@/components/store/sslcommerz-pay-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -26,11 +27,11 @@ import { cn, formatBDT } from "@/lib/utils";
 const checkoutSchema = z.object({
     recipientName: z.string().trim().min(2, "Enter the recipient's name"),
     phone: bangladeshPhone,
-    addressLine1: z.string().trim().min(3, "Enter your street address"),
+    addressLine1: z.string().trim().min(5, "Address must be at least 5 characters"),
     addressLine2: z.string().trim().max(120, "This field is too long").optional(),
-    city: z.string().trim().min(1, "Enter your city or area"),
-    district: z.string().trim().min(1, "Enter your district"),
-    division: z.string().min(1, "Select a division"),
+    city: z.string().trim().min(2, "City name must be at least 2 characters"),
+    district: z.string().trim().min(2, "District name must be at least 2 characters"),
+    division: z.string().min(2, "Select a division"),
     postalCode: postalCodeField,
     paymentMethod: z.enum(["cod", "sslcommerz"]),
     couponCode: z.string().trim().optional(),
@@ -59,6 +60,8 @@ export default function CheckoutPage() {
     const [couponBusy, setCouponBusy] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [confirmValues, setConfirmValues] = useState(null);
+    const [gatewayRedirectUrl, setGatewayRedirectUrl] = useState("");
+    const [retryPaymentState, setRetryPaymentState] = useState(null);
     const { register, handleSubmit, reset, getValues, setValue, control, setError, clearErrors, formState: { errors }, } = useForm({
         resolver: zodResolver(checkoutSchema),
         defaultValues: {
@@ -234,15 +237,19 @@ export default function CheckoutPage() {
             return;
         }
         if (envelope.data.paymentUrl) {
+            setGatewayRedirectUrl(envelope.data.paymentUrl);
             toast.info("Redirecting to SSLCommerz payment gateway...");
+            void clearCart();
             window.location.assign(envelope.data.paymentUrl);
             return;
         }
         await clearCart();
         setConfirmValues(null);
+        setSubmitting(false);
         if (values.paymentMethod === "sslcommerz") {
-            toast.warning("Order created, but payment gateway could not be started. Retry from My Orders.");
-            router.push(`/account/orders/${envelope.data.order._id}`);
+            const gatewayError = envelope.data.paymentInitError || "SSLCommerz gateway could not be started automatically. Retry payment below.";
+            toast.warning("Order created — retry SSLCommerz payment in the popup.");
+            setRetryPaymentState({ order: envelope.data.order, error: gatewayError });
             return;
         }
         toast.success(envelope.message || "Order placed successfully");
@@ -277,7 +284,48 @@ export default function CheckoutPage() {
         </div>
       </div>);
     }
-    if (!cart.items.length) {
+    if (!cart.items.length && retryPaymentState?.order) {
+        return (<div className="container-x py-10 sm:py-14">
+        <PageHeading title="Complete Payment" description="Finish your online payment to confirm this order."/>
+        <div className="surface p-8 text-center">
+          <p className="text-sm font-semibold text-ink-700">
+            Order <span className="font-bold text-ink-900">{retryPaymentState.order.orderNumber}</span> has been created and awaits SSLCommerz payment.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Button onClick={() => setRetryPaymentState((prev) => (prev ? { ...prev } : prev))}>
+              <CreditCard className="size-4"/> Complete SSLCommerz Payment
+            </Button>
+            <ButtonLink href={`/account/orders/${retryPaymentState.order._id}`} variant="outline">
+              View order details
+            </ButtonLink>
+          </div>
+        </div>
+        <SSLCommerzPayModal
+          open={Boolean(retryPaymentState?.order)}
+          order={retryPaymentState?.order}
+          initialError={retryPaymentState?.error}
+          onClose={() => {
+            const orderId = retryPaymentState?.order?._id;
+            setRetryPaymentState(null);
+            if (orderId) {
+              router.push(`/account/orders/${orderId}`);
+            }
+          }}
+          secondaryAction={
+            retryPaymentState?.order?._id ? (
+              <ButtonLink
+                href={`/account/orders/${retryPaymentState.order._id}`}
+                variant="ghost"
+                size="sm"
+              >
+                View order details
+              </ButtonLink>
+            ) : null
+          }
+        />
+      </div>);
+    }
+    if (!cart.items.length && !gatewayRedirectUrl) {
         return (<div className="container-x py-10 sm:py-14">
         <PageHeading title="Checkout"/>
         <div className="surface">
@@ -544,33 +592,79 @@ export default function CheckoutPage() {
               </div>
             )}
 
-            <div className="flex flex-col-reverse gap-2 border-t border-ink-100 pt-4 sm:flex-row sm:justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={submitting}
-                onClick={() => setConfirmValues(null)}
-              >
-                Edit details
-              </Button>
-              <Button
-                type="button"
-                size="lg"
-                loading={submitting}
-                onClick={() => void onSubmit(confirmValues)}
-              >
-                <Lock className="size-4" />
-                {submitting
-                  ? confirmValues.paymentMethod === "sslcommerz"
-                    ? "Connecting to Gateway…"
-                    : "Placing order…"
-                  : confirmValues.paymentMethod === "sslcommerz"
-                    ? `Proceed to Pay · ${formatBDT(displayTotal)}`
-                    : `Confirm Order · ${formatBDT(displayTotal)}`}
-              </Button>
-            </div>
+            {gatewayRedirectUrl ? (
+              <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-200">
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
+                  <div>
+                    <p className="text-sm font-bold">SSLCommerz session ready — redirecting…</p>
+                    <p className="mt-1 text-xs opacity-90">
+                      If the payment gateway does not open automatically, click the button below.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex justify-end">
+                  <a
+                    href={gatewayRedirectUrl}
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-brand-800"
+                  >
+                    Open SSLCommerz Gateway <ExternalLink className="size-4" />
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col-reverse gap-2 border-t border-ink-100 pt-4 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={submitting}
+                  onClick={() => setConfirmValues(null)}
+                >
+                  Edit details
+                </Button>
+                <Button
+                  type="button"
+                  size="lg"
+                  loading={submitting}
+                  onClick={() => void onSubmit(confirmValues)}
+                >
+                  <Lock className="size-4" />
+                  {submitting
+                    ? confirmValues.paymentMethod === "sslcommerz"
+                      ? "Connecting to Gateway…"
+                      : "Placing order…"
+                    : confirmValues.paymentMethod === "sslcommerz"
+                      ? `Proceed to Pay · ${formatBDT(displayTotal)}`
+                      : `Confirm Order · ${formatBDT(displayTotal)}`}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </Modal>
+
+      <SSLCommerzPayModal
+        open={Boolean(retryPaymentState?.order)}
+        order={retryPaymentState?.order}
+        initialError={retryPaymentState?.error}
+        onClose={() => {
+          const orderId = retryPaymentState?.order?._id;
+          setRetryPaymentState(null);
+          if (orderId) {
+            router.push(`/account/orders/${orderId}`);
+          }
+        }}
+        secondaryAction={
+          retryPaymentState?.order?._id ? (
+            <ButtonLink
+              href={`/account/orders/${retryPaymentState.order._id}`}
+              variant="ghost"
+              size="sm"
+            >
+              View order details
+            </ButtonLink>
+          ) : null
+        }
+      />
     </div>);
 }

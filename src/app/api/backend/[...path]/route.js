@@ -34,7 +34,7 @@ async function forward(request, context) {
     const token = session?.accessToken;
     const sessionId = cookieStore.get(SESSION_ID_COOKIE)?.value ?? crypto.randomUUID();
     const apiPathname = pathname.split("?")[0];
-    const requiresAccount = /^(users\/|orders\/(?!track(?:\/|$))|returns(?:\/|$)|wishlist(?:\/|$)|payments\/my-transactions|auth\/change-password)/.test(apiPathname);
+    const requiresAccount = /^(users\/|orders\/(?!track(?:\/|$))|returns(?:\/|$)|wishlist(?:\/|$)|payments\/(my-transactions|initiate)|auth\/change-password)/.test(apiPathname);
     const adminRead = /^(admin\/|users\/admin\/|orders\/admin\/|payments\/admin\/|returns\/admin\/|inventory(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$)|settings(?:\/|$))/.test(apiPathname);
     const adminMutation = method !== "GET" && /^(inventory(?:\/|$)|products(?:\/|$)|brands(?:\/|$)|categories(?:\/|$)|shipping(?:\/|$)|settings(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$))/.test(apiPathname);
     const requiresAdmin = adminRead || adminMutation;
@@ -54,6 +54,7 @@ async function forward(request, context) {
                 ...(!multipartBody ? { "Content-Type": "application/json" } : {}),
                 ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
                 "X-Session-Id": sessionId,
+                "X-Frontend-Origin": request.headers.get("origin") || request.nextUrl.origin,
             },
             body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
             signal: AbortSignal.timeout(API_TIMEOUT_MS),

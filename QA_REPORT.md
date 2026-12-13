@@ -30,15 +30,15 @@
 
 ### Backend (`BERA-BACKEND`: `npm test`)
 - Command: `node --test test`
-- Result: **17 passed, 0 failed, 0 skipped** (`duration_ms 9396.1054`)
+- Result: **18 passed, 0 failed, 0 skipped** (`duration_ms 10683.9658`)
   - `test/integration/profile-and-products.test.js`: 3/3 passed (profile `bio`, avatar upload/replace/delete & Cloudinary cleanup, `> 2 MB` & bad MIME rejection, change-password verification, product field validation errors, `""` non-coercion, optional variant `costPrice`/`weight` omission, multi-image reorder/replace, status toggle, bulk delete, cross-tenant order isolation, and category/brand image/logo upload, replace, & delete APIs).
-  - `test/integration/shop.integration.test.js`: 11/11 passed (COD & SSLCommerz checkout, callback replay protection, stock cleanup, coupon limits, guest order tracking, inventory adjustment, wishlist move-to-cart, OTP email + rollback, invoice & shipping zone, disposable email & slug lookup, Google OAuth + exchange).
+  - `test/integration/shop.integration.test.js`: 12/12 passed (COD & SSLCommerz checkout, callback replay protection, stock cleanup, coupon limits, guest order tracking, inventory adjustment, wishlist move-to-cart, OTP email + rollback, invoice & shipping zone, disposable email & slug lookup, Google OAuth + exchange, and SSLCommerz retry initiation + `POST`/`GET` callbacks with `orderId` & dynamic `X-Frontend-Origin`).
   - `test/zod4-compat.test.js` & env tests: 3/3 passed.
 
 ### Frontend Unit Tests (`bera-fashion`: `npm run test:unit`)
 - Command: `vitest run`
-- Result: **1 test file passed, 5/5 tests passed (0 failed, 0 skipped)**
-  - `src/__tests__/components.test.jsx`: `NumberInput` empty/leading-zero/decimal/integer/focus/wheel behavior; `UserAvatar` sizing & image-error fallback; `ProfileMenu` dropdown items, Dark mode toggle, and `Escape` close; `ProductForm` empty `basePrice`, backend per-field `serverErrors`, and double-submit button lock.
+- Result: **1 test file passed, 6/6 tests passed (0 failed, 0 skipped)**
+  - `src/__tests__/components.test.jsx`: `NumberInput` empty/leading-zero/decimal/integer/focus/wheel behavior; `UserAvatar` sizing & image-error fallback; `ProfileMenu` clean 2-item dropdown (`Settings` + `Logout`) and `Escape` close; `ProductForm` empty `basePrice`, backend per-field `serverErrors`, and double-submit button lock; `SSLCommerzPayModal` order details, error display, retry state, and gateway link.
 
 ### Frontend Lint & Build (`bera-fashion`)
 - `npm run lint` (`eslint .`): **0 errors, 0 warnings**
@@ -46,8 +46,8 @@
 
 ### End-to-End Playwright (`bera-fashion`: `npm run test:e2e`)
 - Command: `playwright test` (`desktop` `1280×800` + `mobile` `390×844`)
-- Result: **10 passed, 0 failed (1.2m)**
-  - Public routes SEO/responsive audit, auth redirects, customer profile (`/dashboard/settings/profile`) + avatar crop/upload + clean topbar theme toggle + clean dropdown (`My Profile`, `Settings`, `Billing`, `Logout`), admin product create/validation/`NumberInput`/multi-image/variant/search/bulk-delete, full admin route sweep (11 routes verified with zero `"We hit a snag"` errors), `/admin/categories` category + uploaded cover image creation, and storefront cart/checkout guard.
+- Result: **10 passed, 0 failed (1.3m)**
+  - Public routes SEO/responsive audit, auth redirects, customer & admin profile menus (`Settings`, `Logout`), `/dashboard/settings/profile` avatar crop/upload + clean topbar theme toggle, `/admin/orders` status modal UI, admin product create/validation/`NumberInput`/multi-image/variant/search/bulk-delete, full admin route sweep (11 routes verified with zero `"We hit a snag"` errors), `/admin/categories` category + uploaded cover image creation, storefront cart/checkout guard, and full SSLCommerz checkout review modal -> retry payment popup -> simulated gateway -> verified paid order redirect.
 
 ---
 
@@ -77,6 +77,10 @@
    - *Files:* `src/features/admin-dashboard/api/adminQuery.js`, `AdminCategoriesPage.jsx`, `AdminBrandsPage.jsx`, `AdminCouponsPage.jsx`, `AdminCustomersPage.jsx`, `AdminInventoryPage.jsx`, `AdminOrdersPage.jsx`, `AdminReturnsPage.jsx`, `AdminTransactionsPage.jsx`, `src/features/home/components/CategoryShowcase.jsx`, `src/features/shop/categories/CategoriesPage.jsx`, `BERA-BACKEND/src/utils/uploadMiddleware.js`, `BERA-BACKEND/src/modules/category/*`, `BERA-BACKEND/src/modules/brand/*`
    - *Cause:* Admin pages passed unwrapped API results directly to `.filter(...)`, throwing `TypeError` whenever an envelope object was returned instead of a raw array; neither categories nor brands had backend upload routes or dashboard file upload controls, leaving category cards solid maroon without images.
    - *Fix:* Added `asArray` normalizer across admin queries/pages, built drag-and-drop/click image & logo uploaders with backend Multer + Cloudinary upload/delete routes (`/categories/:id/image`, `/brands/:id/logo`), and added clean `Layers` icon visuals on empty storefront category cards.
+7. **SSLCommerz Gateway Flow, Retry Payment Popup, and Dynamic Callback Redirects**
+   - *Files:* `src/components/store/sslcommerz-pay-modal.jsx`, `src/api/orders.js`, `src/features/shop/checkout/CheckoutPage.jsx`, `src/features/user-dashboard/pages/orders/AccountOrdersPage.jsx`, `src/features/user-dashboard/pages/orders/[id]/AccountOrderDetailPage.jsx`, `src/app/(store)/order/failed/page.jsx`, `src/app/(store)/order/cancelled/page.jsx`, `src/app/api/backend/[...path]/route.js`, `src/lib/api/config.js`, `BERA-BACKEND/src/modules/payment/*`, `BERA-BACKEND/src/modules/order/*`
+   - *Cause:* Frontend lacked any payment retry API (`POST /payments/initiate`) or Pay Now modal on My Orders / Order Detail / Failed / Cancelled pages; checkout stalled on synchronous SMTP emails before SSLCommerz init and timed out at 10s/15s; callbacks hardcoded `env.FRONTEND_URL` without `?orderId=` on fail/cancel and rejected `GET` redirects.
+   - *Fix:* Built interactive `<SSLCommerzPayModal />` with itemized amount, supported channels, inline errors, and gateway redirect link across Checkout, My Orders, and Order Detail (`?pay=1`); moved SSLCommerz order confirmation email strictly post-payment; raised timeouts (`25s` backend / `30s` BFF); preserved validated `X-Frontend-Origin` and `orderId` across `POST`/`GET` callbacks.
 
 ---
 
@@ -118,7 +122,7 @@
 ### What Was Removed or Cleaned
 - **Clean Profile Navigation & `/dashboard/settings/profile`:**
   - Created `src/app/dashboard/layout.jsx`, `src/app/dashboard/page.jsx`, `src/app/dashboard/settings/page.jsx`, and `src/app/dashboard/settings/profile/page.jsx`.
-  - Simplified `ProfileMenu` (`src/components/shared/profile-menu.jsx`) dropdown to **only** `My Profile` (`/dashboard/settings/profile`), `Settings` (role-routed), `Billing` (shown only when `user.role` is in `BILLING_PATH_BY_ROLE`), and `Logout`.
+  - Simplified `ProfileMenu` (`src/components/shared/profile-menu.jsx`) dropdown to **only** `Settings` (`/dashboard/settings`) and `Logout` — identical across Admin and Customer topbars.
   - Removed duplicate role badges and labels from `ProfileMenu`, `AdminTopbar`, `AccountTopbar`, `AdminSidebar`, `AccountSidebar`, `AdminSettingsPage`, and `OverviewWelcomeBanner` — keeping **one single role badge** strictly on the Profile page.
 - **Clean Topbars & Sidebars:**
   - `AdminTopbar` and `AccountTopbar` now contain strictly: sidebar toggle, route breadcrumb/title, search bar, notifications button, theme toggle button, and avatar (`ProfileMenu`).
