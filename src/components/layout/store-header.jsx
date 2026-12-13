@@ -6,6 +6,7 @@ import { Heart, Menu, Search, ShoppingBag, UserRound, X, LayoutDashboard } from 
 import { Logo } from "@/components/shared/logo";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
+import { useWishlist } from "@/features/wishlist/context/WishlistContext.jsx";
 import { AnnouncementBar } from "@/components/store/announcement-bar";
 import { SITE } from "@/lib/constants";
 import { cn, initials } from "@/lib/utils";
@@ -23,6 +24,7 @@ export function StoreHeader({ categories = [] }) {
     const router = useRouter();
     const { user } = useAuth();
     const { summary } = useCart();
+    const { count: wishlistCount } = useWishlist();
     const [menuOpen, setMenuOpen] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -75,8 +77,11 @@ export function StoreHeader({ categories = [] }) {
                   {initials(user.name)}
                 </span>) : (<UserRound className="size-5"/>)}
             </Link>
-            <Link href="/wishlist" className="relative hidden rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:block">
+            <Link href="/wishlist" aria-label="Wishlist" className="relative rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700">
               <Heart className="size-5"/>
+              {wishlistCount > 0 && (<span className="absolute -right-0.5 -top-0.5 flex size-4.5 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white">
+                  {wishlistCount}
+                </span>)}
             </Link>
             <Link href="/cart" className="relative rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700">
               <ShoppingBag className="size-5"/>

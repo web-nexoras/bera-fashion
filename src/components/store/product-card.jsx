@@ -4,28 +4,35 @@ import Image from "next/image";
 import { Heart, ShoppingBag, Star } from "lucide-react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { addToWishlist, removeFromWishlist } from "@/api/wishlist.js";
+import { toast } from "sonner";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
+import { useWishlist } from "@/features/wishlist/context/WishlistContext.jsx";
 import { cn, discountPercent, formatBDT, mainImage, productCompareAt, productPrice, } from "@/lib/utils";
 export function ProductCard({ product, priority = false }) {
     const { addItem } = useCart();
-    const [favorite, setFavorite] = useState(false);
+    const { isWishlisted, toggleWishlist } = useWishlist();
     const [busy, setBusy] = useState(false);
+    const favorite = isWishlisted(product._id);
     const price = productPrice(product);
     const compareAt = productCompareAt(product);
     const discount = discountPercent(price, compareAt);
     const variants = Array.isArray(product.variants) ? product.variants : [];
-    const firstVariant = variants.find((variant) => variant.isActive) ?? variants[0];
-    const toggleFavorite = async () => {
-        setFavorite((value) => !value);
-        if (favorite)
-            await removeFromWishlist(product._id);
-        else
-            await addToWishlist(product._id);
+    const firstVariant = variants.find((variant) => variant.isActive && Number(variant.stock ?? 0) > 0) ??
+        variants.find((variant) => variant.isActive) ??
+        variants[0];
+    const inStock = Boolean(firstVariant && Number(firstVariant.stock ?? 0) > 0);
+    const toggleFavorite = async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        await toggleWishlist(product);
     };
-    const quickAdd = async () => {
-        if (!firstVariant)
+    const quickAdd = async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!firstVariant || !inStock) {
+            toast.error("This product is currently out of stock");
             return;
+        }
         setBusy(true);
         await addItem(product._id, firstVariant._id, 1);
         setBusy(false);
@@ -40,11 +47,11 @@ export function ProductCard({ product, priority = false }) {
           {product.isNewArrival && <Badge tone="brand">New</Badge>}
           {product.isBestSeller && !product.isNewArrival && <Badge tone="gold">Bestseller</Badge>}
         </div>
-        <button onClick={toggleFavorite} aria-label="Toggle wishlist" className={cn("absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white/90 shadow-sm backdrop-blur transition-colors", favorite ? "text-brand-700" : "text-ink-500 hover:text-brand-700")}>
+        <button type="button" onClick={toggleFavorite} aria-label={favorite ? "Remove from wishlist" : "Add to wishlist"} aria-pressed={favorite} className={cn("absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-colors", favorite ? "text-brand-700" : "text-ink-500 hover:text-brand-700")}>
           <Heart className={cn("size-4", favorite && "fill-current")}/>
         </button>
-        <button onClick={quickAdd} disabled={busy} className="absolute inset-x-3 bottom-3 flex h-10 translate-y-16 items-center justify-center gap-2 rounded-xl bg-brand-700 text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 disabled:opacity-70">
-          <ShoppingBag className="size-4"/> Quick add
+        <button type="button" onClick={quickAdd} disabled={busy || !inStock} className="absolute inset-x-3 bottom-3 flex h-10 translate-y-16 items-center justify-center gap-2 rounded-xl bg-brand-700 text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 disabled:opacity-70">
+          <ShoppingBag className="size-4"/> {!inStock ? "Sold out" : "Quick add"}
         </button>
       </div>
 

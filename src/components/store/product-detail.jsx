@@ -11,12 +11,13 @@ import { PENDING_ORDER_ITEM_KEY } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity";
-import { addToWishlist, removeFromWishlist } from "@/api/wishlist.js";
+import { useWishlist } from "@/features/wishlist/context/WishlistContext.jsx";
 import { cn, discountPercent, formatBDT, mainImage, productPrice, safeImageSrc } from "@/lib/utils";
 export function ProductDetail({ product }) {
     const router = useRouter();
     const { isAuthenticated } = useAuth();
     const { addItem } = useCart();
+    const { isWishlisted, toggleWishlist } = useWishlist();
     const variantList = product.variants ?? [];
     const averageRating = Number(product.averageRating ?? 0);
     const images = product.images?.length
@@ -39,7 +40,7 @@ export function ProductDetail({ product }) {
     const [selectedSize, setSelectedSize] = useState(sizeOptions[0] ?? "");
     const [quantity, setQuantity] = useState(1);
     const [busy, setBusy] = useState(false);
-    const [favorite, setFavorite] = useState(false);
+    const favorite = isWishlisted(product._id);
     const [openSection, setOpenSection] = useState("description");
     const selectedVariant = availableVariants.find((variant) => (variant.size ?? "One Size") === selectedSize) ??
         availableVariants[0];
@@ -61,10 +62,7 @@ export function ProductDetail({ product }) {
         setQuantity(1);
     };
     const toggleFavorite = async () => {
-        setFavorite((value) => !value);
-        const envelope = favorite ? await removeFromWishlist(product._id) : await addToWishlist(product._id);
-        if (envelope.success)
-            toast.success(favorite ? "Removed from wishlist" : "Saved to wishlist");
+        await toggleWishlist(product);
     };
     const handleAdd = async () => {
         if (!selectedVariant || stock === 0)
