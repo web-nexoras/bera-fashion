@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PackageSearch, Search, SlidersHorizontal } from "lucide-react";
-import { useAdminAction, useAdminList } from "@/features/admin-dashboard/api/adminQuery";
+import { asArray, useAdminAction, useAdminList } from "@/features/admin-dashboard/api/adminQuery";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -23,15 +23,15 @@ export default function AdminInventoryPage() {
     const [search, setSearch] = useState("");
     const [target, setTarget] = useState(null);
     const [form, setForm] = useState({ quantity: "", type: "increment", notes: "" });
-    const items = overrides ?? data.items;
+    const items = asArray(overrides ?? data?.items);
     const lowStock = items.filter((item) => item.stock > 0 && item.stock <= (item.lowStockThreshold ?? 8));
     const outOfStock = items.filter((item) => item.stock === 0);
     const visible = useMemo(() => {
         const base = tab === "low" ? lowStock : tab === "out" ? outOfStock : items;
         const term = search.trim().toLowerCase();
         return base.filter((item) => !term ||
-            item.sku.toLowerCase().includes(term) ||
-            (item.product?.name ?? item.productName ?? "").toLowerCase().includes(term));
+            String(item?.sku ?? "").toLowerCase().includes(term) ||
+            String(item.product?.name ?? item.productName ?? "").toLowerCase().includes(term));
     }, [tab, lowStock, outOfStock, items, search]);
     const openAdjust = (item) => {
         setTarget(item);

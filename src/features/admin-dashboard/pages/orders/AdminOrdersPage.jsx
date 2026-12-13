@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Eye, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
-import { useAdminAction, useAdminList, entityName, paginationFor, } from "@/features/admin-dashboard/api/adminQuery";
+import { asArray, useAdminAction, useAdminList, entityName, paginationFor, } from "@/features/admin-dashboard/api/adminQuery";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -28,18 +28,19 @@ export default function AdminOrdersPage() {
     const [nextStatus, setNextStatus] = useState("confirmed");
     const { data, isFetching, refetch } = useAdminList(["admin", "orders", "all"], "orders/admin/all?page=1&limit=100");
     const updateStatus = useAdminAction();
+    const ordersList = asArray(data?.items);
     const filtered = useMemo(() => {
         const term = search.trim().toLowerCase();
-        return data.items.filter((order) => {
+        return ordersList.filter((order) => {
             const matchesTerm = !term ||
-                order.orderNumber.toLowerCase().includes(term) ||
+                String(order?.orderNumber ?? "").toLowerCase().includes(term) ||
                 entityName(order.user).toLowerCase().includes(term) ||
-                order.items.some((item) => item.name.toLowerCase().includes(term));
+                asArray(order?.items).some((item) => String(item?.name ?? "").toLowerCase().includes(term));
             return (matchesTerm &&
                 (status === "all" || order.orderStatus === status) &&
                 (payment === "all" || order.paymentStatus === payment));
         });
-    }, [data.items, search, status, payment]);
+    }, [ordersList, search, status, payment]);
     const pagination = paginationFor(filtered.length, page, 10);
     const rows = filtered.slice((pagination.page - 1) * pagination.limit, pagination.page * pagination.limit);
     const openStatus = (order) => {

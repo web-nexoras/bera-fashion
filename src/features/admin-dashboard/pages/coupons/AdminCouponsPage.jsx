@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Plus, Search } from "lucide-react";
-import { useAdminAction, useAdminList } from "@/features/admin-dashboard/api/adminQuery";
+import { asArray, useAdminAction, useAdminList } from "@/features/admin-dashboard/api/adminQuery";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -30,10 +30,10 @@ export default function AdminCouponsPage() {
         usageLimit: "",
         isActive: true,
     });
-    const coupons = overrides ?? data.items;
+    const coupons = asArray(overrides ?? data?.items);
     const filtered = useMemo(() => {
         const term = search.trim().toLowerCase();
-        return coupons.filter((coupon) => !term || coupon.code.toLowerCase().includes(term));
+        return coupons.filter((coupon) => !term || String(coupon?.code ?? "").toLowerCase().includes(term));
     }, [coupons, search]);
     const save = (event) => {
         event.preventDefault();

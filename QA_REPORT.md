@@ -30,8 +30,8 @@
 
 ### Backend (`BERA-BACKEND`: `npm test`)
 - Command: `node --test test`
-- Result: **16 passed, 0 failed, 0 skipped**
-  - `test/integration/profile-and-products.test.js`: 2/2 passed (profile `bio`, avatar upload/replace/delete & Cloudinary cleanup, `> 2 MB` & bad MIME rejection, change-password verification, product field validation errors, `""` non-coercion, optional variant `costPrice`/`weight` omission, multi-image reorder/replace, status toggle, bulk delete, cross-tenant order isolation).
+- Result: **17 passed, 0 failed, 0 skipped** (`duration_ms 9396.1054`)
+  - `test/integration/profile-and-products.test.js`: 3/3 passed (profile `bio`, avatar upload/replace/delete & Cloudinary cleanup, `> 2 MB` & bad MIME rejection, change-password verification, product field validation errors, `""` non-coercion, optional variant `costPrice`/`weight` omission, multi-image reorder/replace, status toggle, bulk delete, cross-tenant order isolation, and category/brand image/logo upload, replace, & delete APIs).
   - `test/integration/shop.integration.test.js`: 11/11 passed (COD & SSLCommerz checkout, callback replay protection, stock cleanup, coupon limits, guest order tracking, inventory adjustment, wishlist move-to-cart, OTP email + rollback, invoice & shipping zone, disposable email & slug lookup, Google OAuth + exchange).
   - `test/zod4-compat.test.js` & env tests: 3/3 passed.
 
@@ -42,12 +42,12 @@
 
 ### Frontend Lint & Build (`bera-fashion`)
 - `npm run lint` (`eslint .`): **0 errors, 0 warnings**
-- `npm run build` (`next build`): **Exit code 0**, compiled in `4.1s`, generated all 45 static/dynamic route entries cleanly (including `/dashboard`, `/dashboard/settings`, `/dashboard/settings/profile`).
+- `npm run build` (`next build`): **Exit code 0**, generated all 45 static/dynamic route entries cleanly (including `/dashboard`, `/dashboard/settings`, `/dashboard/settings/profile`).
 
 ### End-to-End Playwright (`bera-fashion`: `npm run test:e2e`)
 - Command: `playwright test` (`desktop` `1280×800` + `mobile` `390×844`)
-- Result: **10 passed, 0 failed (50.9s)**
-  - Public routes SEO/responsive audit, auth redirects, customer profile (`/dashboard/settings/profile`) + avatar crop/upload + clean topbar theme toggle + clean dropdown (`My Profile`, `Settings`, `Billing`, `Logout`), admin product create/validation/`NumberInput`/multi-image/variant/search/bulk-delete, and storefront cart/checkout guard.
+- Result: **10 passed, 0 failed (1.2m)**
+  - Public routes SEO/responsive audit, auth redirects, customer profile (`/dashboard/settings/profile`) + avatar crop/upload + clean topbar theme toggle + clean dropdown (`My Profile`, `Settings`, `Billing`, `Logout`), admin product create/validation/`NumberInput`/multi-image/variant/search/bulk-delete, full admin route sweep (11 routes verified with zero `"We hit a snag"` errors), `/admin/categories` category + uploaded cover image creation, and storefront cart/checkout guard.
 
 ---
 
@@ -73,6 +73,10 @@
    - *Files:* `src/app/globals.css`, `src/app/api/auth/[...path]/route.js`, `src/app/api/backend/[...path]/route.js`
    - *Cause:* Overriding `--color-ink-900` inside `.dark` inverted dark backgrounds (`dark:bg-ink-900`) into white, breaking outline buttons/menus; hardcoding `secure: NODE_ENV === "production"` prevented cookies on local `http://127.0.0.1` production runs.
    - *Fix:* Scoped `.dark` semantic colors cleanly without inverting the `ink` scale tokens, and derived cookie `secure` dynamically from `x-forwarded-proto` / `request.nextUrl.protocol`.
+6. **Dashboard `.filter` Runtime Crash (`TypeError: M.filter is not a function`) & Category/Brand Image Upload**
+   - *Files:* `src/features/admin-dashboard/api/adminQuery.js`, `AdminCategoriesPage.jsx`, `AdminBrandsPage.jsx`, `AdminCouponsPage.jsx`, `AdminCustomersPage.jsx`, `AdminInventoryPage.jsx`, `AdminOrdersPage.jsx`, `AdminReturnsPage.jsx`, `AdminTransactionsPage.jsx`, `src/features/home/components/CategoryShowcase.jsx`, `src/features/shop/categories/CategoriesPage.jsx`, `BERA-BACKEND/src/utils/uploadMiddleware.js`, `BERA-BACKEND/src/modules/category/*`, `BERA-BACKEND/src/modules/brand/*`
+   - *Cause:* Admin pages passed unwrapped API results directly to `.filter(...)`, throwing `TypeError` whenever an envelope object was returned instead of a raw array; neither categories nor brands had backend upload routes or dashboard file upload controls, leaving category cards solid maroon without images.
+   - *Fix:* Added `asArray` normalizer across admin queries/pages, built drag-and-drop/click image & logo uploaders with backend Multer + Cloudinary upload/delete routes (`/categories/:id/image`, `/brands/:id/logo`), and added clean `Layers` icon visuals on empty storefront category cards.
 
 ---
 

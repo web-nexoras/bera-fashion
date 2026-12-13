@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Check, Search, X } from "lucide-react";
-import { useAdminAction, useAdminList, entityName } from "@/features/admin-dashboard/api/adminQuery";
+import { asArray, useAdminAction, useAdminList, entityName } from "@/features/admin-dashboard/api/adminQuery";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -19,7 +19,7 @@ export default function AdminReturnsPage() {
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [detail, setDetail] = useState(null);
-    const returns = overrides ?? data.items;
+    const returns = asArray(overrides ?? data?.items);
     const returnCode = (item) => item.returnNumber || `RET-${String(item._id).slice(-6).toUpperCase()}`;
     const returnOrderNum = (item) => item.order?.orderNumber || item.orderNumber || "—";
     const returnReason = (item) => item.reason || item.items?.[0]?.reason || "—";

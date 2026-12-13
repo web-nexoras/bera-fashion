@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Layers } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCategories } from "@/api/products";
@@ -31,8 +31,12 @@ export default async function CategoriesPage() {
         <SectionHeading eyebrow="Browse the edit" title="Everyday, elevated" description="Find exactly what you're looking for — or something you didn't know you needed."/>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category, index) => (<Link key={category._id} href={`/categories/${category.slug}`} className="group surface card-3d overflow-hidden">
-              <div className="relative aspect-16/10 overflow-hidden bg-brand-50">
-                {category.image && (<Image src={safeImageSrc(category.image)} alt={category.name} fill priority={index < 3} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-105"/>)}
+              <div className="relative aspect-16/10 overflow-hidden bg-gradient-to-br from-brand-800 via-brand-900 to-brand-950">
+                {category.image ? (<Image src={safeImageSrc(category.image)} alt={category.name} fill priority={index < 3} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover transition-transform duration-700 group-hover:scale-105"/>) : (<div className="flex h-full w-full items-center justify-center">
+                    <span className="flex size-14 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-gold-300/80">
+                      <Layers className="size-6"/>
+                    </span>
+                  </div>)}
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-950/40 to-transparent"/>
                 <span className="absolute right-4 top-4 flex size-9 items-center justify-center rounded-full bg-white/90 text-brand-700 opacity-0 transition-all duration-300 group-hover:opacity-100">
                   <ArrowUpRight className="size-4"/>

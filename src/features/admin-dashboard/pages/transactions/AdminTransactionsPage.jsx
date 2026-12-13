@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Search } from "lucide-react";
-import { useAdminAction, useAdminList, entityName, paginationFor } from "@/features/admin-dashboard/api/adminQuery";
+import { asArray, useAdminAction, useAdminList, entityName, paginationFor } from "@/features/admin-dashboard/api/adminQuery";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -21,7 +21,7 @@ export default function AdminTransactionsPage() {
     const [status, setStatus] = useState("all");
     const [page, setPage] = useState(1);
     const [target, setTarget] = useState(null);
-    const transactions = overrides ?? data.items;
+    const transactions = asArray(overrides ?? data?.items);
     const filtered = useMemo(() => {
         const term = search.trim().toLowerCase();
         return transactions.filter((item) => {

@@ -165,6 +165,36 @@ test.describe("BERA Fashion E2E Suite", () => {
     const tracker = trackBrowserErrors(page);
 
     await signInViaUi(page, "berademo.admin@gmail.com", "Admin@123456");
+    for (const adminRoute of [
+      "/admin",
+      "/admin/reports",
+      "/admin/orders",
+      "/admin/categories",
+      "/admin/brands",
+      "/admin/inventory",
+      "/admin/coupons",
+      "/admin/customers",
+      "/admin/returns",
+      "/admin/transactions",
+      "/admin/settings",
+    ]) {
+      await page.goto(adminRoute);
+      await page.waitForLoadState("networkidle");
+      await expect(page.getByText(/We hit a snag/i)).toHaveCount(0);
+    }
+
+    // Create category with cover image on /admin/categories
+    await page.goto("/admin/categories");
+    await page.getByRole("button", { name: /New category/i }).click();
+    await page.getByPlaceholder(/Women Sweaters/i).fill(`Winter Scarves ${Date.now()}`);
+    await page
+      .getByRole("dialog")
+      .locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]')
+      .setInputFiles({ name: "cat-cover.png", mimeType: "image/png", buffer: TINY_PNG });
+    await page.getByRole("button", { name: /Create category/i }).click();
+    await expect(page.getByText(/Category created/i).first()).toBeVisible();
+    await snap(page, testInfo.project.name, "admin-categories");
+
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: /^Dashboard$/i })).toBeVisible();
     await snap(page, testInfo.project.name, "admin-overview");

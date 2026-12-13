@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Search, UserX, UserCheck } from "lucide-react";
-import { useAdminAction, useAdminList, paginationFor } from "@/features/admin-dashboard/api/adminQuery";
+import { asArray, useAdminAction, useAdminList, paginationFor } from "@/features/admin-dashboard/api/adminQuery";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -17,13 +17,13 @@ export default function AdminCustomersPage() {
     const [overrides, setOverrides] = useState(null);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
-    const customers = overrides ?? data.items;
+    const customers = asArray(overrides ?? data?.items);
     const filtered = useMemo(() => {
         const term = search.trim().toLowerCase();
         return customers.filter((customer) => !term ||
-            customer.name.toLowerCase().includes(term) ||
-            customer.email.toLowerCase().includes(term) ||
-            (customer.phone ?? "").includes(term));
+            String(customer?.name ?? "").toLowerCase().includes(term) ||
+            String(customer?.email ?? "").toLowerCase().includes(term) ||
+            String(customer?.phone ?? "").includes(term));
     }, [customers, search]);
     const pagination = paginationFor(filtered.length, page, 10);
     const rows = filtered.slice((pagination.page - 1) * pagination.limit, pagination.page * pagination.limit);

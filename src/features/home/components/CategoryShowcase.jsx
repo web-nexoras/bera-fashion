@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Layers } from "lucide-react";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { safeImageSrc } from "@/lib/utils";
 
@@ -19,9 +19,9 @@ export function CategoryShowcase({ categories = [] }) {
           <Link
             key={category._id}
             href={`/categories/${category.slug}`}
-            className="card-3d group relative aspect-4/5 overflow-hidden rounded-2xl bg-brand-900 shadow-soft"
+            className="card-3d group relative aspect-4/5 overflow-hidden rounded-2xl bg-gradient-to-br from-brand-800 via-brand-900 to-brand-950 shadow-soft"
           >
-            {category.image && (
+            {category.image ? (
               <Image
                 src={safeImageSrc(category.image)}
                 alt={category.name}
@@ -29,6 +29,12 @@ export function CategoryShowcase({ categories = [] }) {
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
                 className="object-cover transition-transform duration-700 group-hover:scale-110"
               />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center pb-12">
+                <span className="flex size-16 items-center justify-center rounded-2xl border border-white/15 bg-white/10 text-gold-300/80">
+                  <Layers className="size-7" />
+                </span>
+              </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-brand-950/80 via-brand-900/20 to-transparent" />
             <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">

@@ -25,6 +25,16 @@ export function paginationFor(total, page = 1, limit = 10) {
   };
 }
 
+/** Safely normalizes an API payload into an array regardless of wrapper shape. */
+export function asArray(value) {
+  if (Array.isArray(value)) return value;
+  if (!value || typeof value !== "object") return [];
+  for (const key of ["items", "categories", "brands", "products", "orders", "customers", "coupons", "returns", "transactions", "data"]) {
+    if (Array.isArray(value[key])) return value[key];
+  }
+  return [];
+}
+
 /** Single-resource query using .then().catch() error normalization. */
 export function useAdminQuery(key, path) {
   return useQuery({
@@ -55,7 +65,7 @@ export function useAdminList(key, path) {
           if (!result?.success) {
             throw new Error(result?.message || "Unable to load records.");
           }
-          const items = Array.isArray(result.data) ? result.data : [];
+          const items = asArray(result.data);
           return {
             items,
             pagination: result.pagination ?? paginationFor(items.length, 1, items.length || 10),
