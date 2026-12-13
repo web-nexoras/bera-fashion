@@ -2,38 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Bell, Menu, Moon, Search, Sun } from "lucide-react";
 import { ADMIN_SIDEBAR_TOGGLE } from "./AdminSidebar";
 import { ProfileMenu } from "@/components/shared/profile-menu";
 import { useTheme } from "@/components/shared/theme-provider";
 
-const ROUTE_TITLES = {
-  "/admin": "Dashboard",
-  "/admin/reports": "Dashboard / Reports",
-  "/admin/orders": "Commerce / Orders",
-  "/admin/products": "Catalog / Products",
-  "/admin/products/new": "Catalog / New Product",
-  "/admin/categories": "Catalog / Categories",
-  "/admin/brands": "Catalog / Brands",
-  "/admin/inventory": "Catalog / Inventory",
-  "/admin/coupons": "Commerce / Coupons",
-  "/admin/customers": "Customers",
-  "/admin/returns": "Commerce / Returns",
-  "/admin/transactions": "Billing / Transactions",
-  "/admin/settings": "Settings",
-  "/dashboard/settings/profile": "Settings / Profile",
-};
-
-function resolveBreadcrumb(pathname) {
-  if (ROUTE_TITLES[pathname]) return ROUTE_TITLES[pathname];
-  if (pathname.startsWith("/admin/products/")) return "Catalog / Edit Product";
-  return "Dashboard";
-}
-
 export function AdminTopbar() {
   const router = useRouter();
-  const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [search, setSearch] = useState("");
   const toggleSidebar = () => window.dispatchEvent(new Event(ADMIN_SIDEBAR_TOGGLE));
@@ -57,11 +33,7 @@ export function AdminTopbar() {
           <Menu className="size-5" />
         </button>
 
-        <p className="hidden truncate text-sm font-semibold text-ink-800 dark:text-ink-100 md:block">
-          {resolveBreadcrumb(pathname)}
-        </p>
-
-        <form onSubmit={onSearch} className="relative ml-auto max-w-sm flex-1 sm:max-w-xs md:max-w-sm">
+        <form onSubmit={onSearch} className="relative max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
           <input
             value={search}
@@ -72,7 +44,7 @@ export function AdminTopbar() {
           />
         </form>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <Link
             href="/admin/orders"
             aria-label="Notifications"

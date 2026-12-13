@@ -2,32 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Bell, Menu, Moon, Search, Sun } from "lucide-react";
 import { ProfileMenu } from "@/components/shared/profile-menu";
 import { useTheme } from "@/components/shared/theme-provider";
 import { ACCOUNT_SIDEBAR_TOGGLE } from "../data/userDashboardNav";
 
-const ACCOUNT_TITLES = {
-  "/account": "Overview",
-  "/account/profile": "Settings / Profile",
-  "/dashboard/settings/profile": "Settings / Profile",
-  "/account/addresses": "Addresses",
-  "/account/orders": "Orders",
-  "/account/returns": "Returns",
-  "/account/transactions": "Billing",
-  "/account/settings": "Settings",
-};
-
-function resolveAccountBreadcrumb(pathname) {
-  if (ACCOUNT_TITLES[pathname]) return ACCOUNT_TITLES[pathname];
-  if (pathname.startsWith("/account/orders/")) return "Orders / Details";
-  return "Account";
-}
-
 export function AccountTopbar() {
   const router = useRouter();
-  const pathname = usePathname();
   const { theme, toggleTheme } = useTheme();
   const [search, setSearch] = useState("");
 
@@ -51,11 +33,7 @@ export function AccountTopbar() {
           <Menu className="size-5" />
         </button>
 
-        <p className="hidden truncate text-sm font-semibold text-ink-800 dark:text-ink-100 sm:block">
-          {resolveAccountBreadcrumb(pathname)}
-        </p>
-
-        <form onSubmit={onSearch} className="relative ml-auto max-w-xs flex-1">
+        <form onSubmit={onSearch} className="relative max-w-md flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
           <input
             value={search}
@@ -66,7 +44,7 @@ export function AccountTopbar() {
           />
         </form>
 
-        <div className="flex items-center gap-1.5">
+        <div className="ml-auto flex items-center gap-1.5">
           <Link
             href="/account/orders"
             aria-label="Notifications"
