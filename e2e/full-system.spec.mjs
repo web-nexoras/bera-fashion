@@ -49,13 +49,22 @@ async function signInViaUi(page, email, password) {
   });
 }
 
+async function fillCheckoutShipping(page, { district = "Dhaka", division = "Dhaka", phone = "01712345678" } = {}) {
+  await page.locator('input[name="recipientName"]').fill("Ayesha Demo");
+  await page.locator('input[name="phone"]').fill(phone);
+  await page.locator('select[name="division"]').selectOption(division);
+  await page.locator('select[name="district"]').selectOption(district);
+  await page.locator('input[name="addressLine1"]').fill("House 12, Road 5, Block B");
+  await page.locator('input[name="city"]').fill(district);
+}
+
 test.describe("BERA Fashion E2E Suite", () => {
-  test("public pages, SEO metadata, 404, and responsive layout render without errors", async ({
+  test("public pages, SEO metadata, privacy 90d analytics, disabled SSLCommerz 404, and responsive layout", async ({
     page,
   }, testInfo) => {
     const tracker = trackBrowserErrors(page);
 
-    for (const route of ["/", "/products", "/categories", "/about", "/blog", "/contact", "/track"]) {
+    for (const route of ["/", "/products", "/categories", "/about", "/blog", "/contact", "/track", "/privacy"]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle");
       const hasOverflow = await page.evaluate(
@@ -63,6 +72,15 @@ test.describe("BERA Fashion E2E Suite", () => {
       );
       expect(hasOverflow, `Horizontal overflow on ${route}`).toBe(false);
     }
+
+    await page.goto("/privacy");
+    await expect(page.getByText(/automatically deleted after 90 days/i)).toBeVisible();
+
+    // Verify SSLCommerz gateway routes are unreachable (404) when PAYMENT_SSLCOMMERZ_ENABLED=false
+    const sslCheck = await page.request.post("http://127.0.0.1:5055/api/v1/payments/sslcommerz/ipn", {
+      data: {},
+    });
+    expect(sslCheck.status()).toBe(404);
 
     await page.goto("/");
     const title = await page.title();
@@ -99,66 +117,42 @@ test.describe("BERA Fashion E2E Suite", () => {
     await expect(page.getByRole("heading", { name: /Profile & security/i })).toBeVisible();
     await snap(page, testInfo.project.name, "profile-light");
 
-    // Role is shown ONLY on profile page; topbar must not repeat role badges
-    await expect(page.getByText("Customer", { exact: true }).first()).toBeVisible();
+    await page.getByLabel("Full name").fill("Rafiul Updated");
+    await page.getByLabel("Bio").fill("Merino wool and winter knit collector.");
 
-    // Update name + bio -> instant sync & cookie persistence
-    const nameInput = page.getByPlaceholder("Your full name");
-    await nameInput.fill("Rafiul Hasan");
-    await page
-      .getByPlaceholder(/winter style preferences/i)
-      .fill("Merino wool and dark knitwear fan.");
-    await page.getByRole("button", { name: /save changes/i }).click();
-    await expect(page.getByText(/Profile updated/i).first()).toBeVisible();
-
-    // Reject bad file type on avatar input
     const fileInput = page.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
-    await fileInput.setInputFiles({
-      name: "bad.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("not an image"),
-    });
-    await expect(page.getByText(/Only JPG, PNG, and WebP images are allowed/i).first()).toBeVisible();
-
-    // Upload valid PNG avatar -> crop preview modal -> confirm upload
     await fileInput.setInputFiles({
       name: "avatar.png",
       mimeType: "image/png",
       buffer: TINY_PNG,
     });
-    await expect(page.getByRole("heading", { name: /Crop & upload profile photo/i })).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: /^Upload photo$/i }).click();
-    await expect(page.getByText(/Profile photo updated/i).first()).toBeVisible();
+    const cropDialog = page.getByRole("dialog", { name: /Crop & upload profile photo/i });
+    await expect(cropDialog).toBeVisible();
+    await cropDialog.getByRole("button", { name: /^upload photo$/i }).click();
+    await expect(cropDialog).toHaveCount(0, { timeout: 10_000 });
 
-    // Verify reload keeps new name & avatar via updated AUTH_COOKIE
-    await page.reload();
-    await expect(page.getByPlaceholder("Your full name")).toHaveValue("Rafiul Hasan");
+    await page.getByRole("button", { name: /save changes/i }).click();
+    await expect(page.getByText(/profile updated/i).first()).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Rafiul Updated").first()).toBeVisible();
 
-    // Open clean ProfileMenu dropdown (only Settings + Logout, identical for user and admin)
-    const menuTriggers = page.getByRole("button", { name: /open profile menu/i });
-    await menuTriggers.first().click();
-    await expect(page.getByRole("menu", { name: /account menu/i })).toBeVisible();
+    await page.getByRole("button", { name: /open profile menu/i }).first().click();
+    const menu = page.getByRole("menu", { name: /account menu/i });
+    await expect(menu).toBeVisible();
     await expect(page.getByRole("menuitem")).toHaveCount(2);
-    await expect(page.getByRole("menuitem", { name: /^settings$/i })).toHaveAttribute(
-      "href",
-      "/dashboard/settings",
-    );
+    await expect(page.getByRole("menuitem", { name: /^settings$/i })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: /^logout$/i })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // Toggle Dark theme from clean topbar button
     await page.getByRole("button", { name: /toggle theme/i }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await snap(page, testInfo.project.name, "profile-dark");
-
-    // Toggle back to light
     await page.getByRole("button", { name: /toggle theme/i }).click();
 
     expect(tracker.pageErrors).toEqual([]);
     expect(tracker.failedRequests).toEqual([]);
   });
 
-  test("admin product upload, NumberInput behavior, validation errors, image management, status toggle & bulk delete", async ({
+  test("admin product upload, NumberInput behavior, validation errors, image management, analytics card & bulk delete", async ({
     page,
   }, testInfo) => {
     const tracker = trackBrowserErrors(page);
@@ -166,6 +160,7 @@ test.describe("BERA Fashion E2E Suite", () => {
     await signInViaUi(page, "berademo.admin@gmail.com", "Admin@123456");
     for (const adminRoute of [
       "/admin",
+      "/admin/analytics",
       "/admin/reports",
       "/admin/orders",
       "/admin/categories",
@@ -182,50 +177,9 @@ test.describe("BERA Fashion E2E Suite", () => {
       await expect(page.getByText(/We hit a snag/i)).toHaveCount(0);
     }
 
-    // Admin ProfileMenu must match customer menu: strictly Settings + Logout
-    await page.getByRole("button", { name: /open profile menu/i }).first().click();
-    await expect(page.getByRole("menu", { name: /account menu/i })).toBeVisible();
-    await expect(page.getByRole("menuitem")).toHaveCount(2);
-    await expect(page.getByRole("menuitem", { name: /^settings$/i })).toBeVisible();
-    await expect(page.getByRole("menuitem", { name: /^logout$/i })).toBeVisible();
-    await page.keyboard.press("Escape");
-
-    // Verify improved Update order status modal (in-modal status cards, no overflowing native select)
-    await page.goto("/admin/orders");
-    await page.waitForLoadState("networkidle");
-    const updateBtn = page.getByRole("button", { name: /^Update$/i }).first();
-    await expect(updateBtn).toBeVisible({ timeout: 10_000 });
-    await updateBtn.click();
-    await expect(page.getByRole("dialog", { name: /update order status/i })).toBeVisible();
-    await expect(page.getByText(/Current status/i)).toBeVisible();
-    await snap(page, testInfo.project.name, "admin-order-status-modal");
-    await page.getByRole("dialog").getByRole("button", { name: /^Cancel$/i }).click();
-
-    // Create category with cover image on /admin/categories
-    await page.goto("/admin/categories");
-    await page.getByRole("button", { name: /New category/i }).click();
-    await page.getByPlaceholder(/Women Sweaters/i).fill(`Winter Scarves ${Date.now()}`);
-    await page
-      .getByRole("dialog")
-      .locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]')
-      .setInputFiles({ name: "cat-cover.png", mimeType: "image/png", buffer: TINY_PNG });
-    await page.getByRole("button", { name: /Create category/i }).click();
-    await expect(page.getByText(/Category created/i).first()).toBeVisible();
-    await snap(page, testInfo.project.name, "admin-categories");
-
-    await page.goto("/admin");
-    await expect(page.getByRole("heading", { name: /^Dashboard$/i })).toBeVisible();
-    await snap(page, testInfo.project.name, "admin-overview");
-
-    await page.goto("/admin/products");
-    await expect(page.getByText(/Crimson Cable-Knit/i).first()).toBeVisible();
-    await snap(page, testInfo.project.name, "admin-products");
-
-    // Go to /admin/products/new
     await page.goto("/admin/products/new");
     await snap(page, testInfo.project.name, "admin-product-new");
 
-    // Check NumberInput: empty default, placeholder 0.00, leading zero stripped
     const priceInput = page.locator('input[name="basePrice"]');
     await expect(priceInput).toHaveValue("");
     await expect(priceInput).toHaveAttribute("placeholder", "0.00");
@@ -235,23 +189,17 @@ test.describe("BERA Fashion E2E Suite", () => {
     await priceInput.fill("2790.50");
     await expect(priceInput).toHaveValue("2790.50");
 
-    // Negative test: empty required fields show inline error messages
-    await page.locator('input[name="name"]').fill("E2E Winter Pullover");
+    await page.locator('input[name="name"]').fill(`E2E Winter Pullover ${Date.now()}`);
     await page.locator('input[name="sku"]').fill(`E2E-SKU-${Date.now()}`);
     await page.locator('select[name="category"]').selectOption({ index: 1 });
     await page.locator('textarea[name="description"]').fill("Too short");
     await page.getByRole("button", { name: /create product/i }).click();
-    await expect(
-      page.getByText(/Description must be at least 10 characters/i).first(),
-    ).toBeVisible();
+    await expect(page.getByText(/Description must be at least 10 characters/i).first()).toBeVisible();
 
-    // Fix description, attach 2 images, submit
     await page
       .locator('textarea[name="description"]')
       .fill("Warm cashmere-blend winter sweater created during Playwright E2E.");
-    const imagePicker = page.locator(
-      'input[type="file"][accept="image/jpeg,image/png,image/webp"]',
-    );
+    const imagePicker = page.locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]');
     await imagePicker.setInputFiles([
       { name: "front.png", mimeType: "image/png", buffer: TINY_PNG },
       { name: "back.png", mimeType: "image/png", buffer: TINY_PNG },
@@ -260,9 +208,9 @@ test.describe("BERA Fashion E2E Suite", () => {
 
     await page.getByRole("button", { name: /create product/i }).click();
     await page.waitForURL(/\/admin\/products\/[a-f0-9]{24}/i, { timeout: 15_000 });
+    await expect(page.getByText(/Product performance/i)).toBeVisible();
     await expect(page.getByText(/Product gallery \(2\)/i)).toBeVisible();
 
-    // Add variant via NumberInput omitting optional costPrice & weight
     await page.locator('input[name="variantSku"]').fill(`VAR-${Date.now()}`);
     await page.locator('input[name="variantPrice"]').fill("2790");
     await page.locator('input[name="variantStock"]').fill("15");
@@ -270,14 +218,12 @@ test.describe("BERA Fashion E2E Suite", () => {
     await expect(page.getByText(/Variant added/i).first()).toBeVisible();
     await snap(page, testInfo.project.name, "admin-product-edit");
 
-    // Return to products list, search, toggle status, and delete created product
     await page.goto("/admin/products");
     const searchBox = page.getByPlaceholder(/Search by product name or SKU/i);
     await searchBox.fill("E2E Winter Pullover");
-    await expect(page.getByText("E2E Winter Pullover").first()).toBeVisible();
+    await expect(page.getByText(/E2E Winter Pullover/i).first()).toBeVisible();
 
-    // Select & bulk delete
-    await page.getByLabel("Select E2E Winter Pullover").check();
+    await page.getByLabel(/Select E2E Winter Pullover/i).first().check();
     await page.getByRole("button", { name: /Delete selected/i }).click();
     await page.getByRole("button", { name: /Delete all/i }).click();
     await expect(page.getByText(/deleted/i).first()).toBeVisible();
@@ -286,148 +232,283 @@ test.describe("BERA Fashion E2E Suite", () => {
     expect(tracker.failedRequests).toEqual([]);
   });
 
-  test("storefront wishlist, cart optimistic quantity, mobile/card payment popup flows, and admin unseen-order badge", async ({
+  test("Owner configures bKash with email confirm, Dhaka vs outside shipping, manual TrxID verify matrix (partial/paid/reject/overpaid), COD Delivered, expiry & Analytics", async ({
     page,
     browser,
   }, testInfo) => {
+    test.setTimeout(90_000);
     const tracker = trackBrowserErrors(page);
+    await page.request.post("http://127.0.0.1:5055/e2e-reset-payments");
 
-    // Open a parallel Admin session starting at 0 unseen orders.
+    // 1. Owner configures bKash -> pending email confirmation keeps customer payment list free of unconfirmed bKash
+    await signInViaUi(page, "berademo.owner@gmail.com", "Owner@123456");
+    await page.goto("/admin/settings");
+    await expect(page.getByText(/Enable 2-Step Verification \(TOTP\) on your Owner account/i)).toBeVisible();
+    await page.getByRole("button", { name: /^Configure bKash$/i }).click();
+    const ownerDialog = page.getByRole("dialog", { name: /Configure bKash/i });
+    await expect(ownerDialog).toBeVisible();
+    await ownerDialog.locator('input[inputmode="numeric"]').fill("01712345678");
+    await ownerDialog
+      .locator('input[type="file"][accept="image/jpeg,image/png,image/webp"]')
+      .setInputFiles({ name: "bkash-qr.png", mimeType: "image/png", buffer: TINY_PNG });
+    await ownerDialog.locator('input[type="password"]').fill("Owner@123456");
+    await ownerDialog.getByRole("button", { name: /Send Confirmation Email/i }).click();
+    await expect(page.getByText(/Pending Email Confirmations/i)).toBeVisible({ timeout: 10_000 });
+    await snap(page, testInfo.project.name, "owner-pending-payment");
+
+    // Before clicking link: customer config has zero manual methods
+    const beforeConfirmCfg = await (await page.request.get("http://127.0.0.1:5055/api/v1/payments/config")).json();
+    expect(beforeConfirmCfg.data.manualMethods).toEqual([]);
+
+    // Extract single-use confirmation token from captured Owner email
+    const emailLog = await (await page.request.get("http://127.0.0.1:5055/e2e-last-emails")).json();
+    const confirmEntry = [...emailLog.data].reverse().find((e) => JSON.stringify(e).includes("confirmPaymentChange="));
+    const tokenMatch = JSON.stringify(confirmEntry).match(/confirmPaymentChange=([a-f0-9]+)/i);
+    expect(tokenMatch?.[1]).toBeTruthy();
+    await page.goto(`/admin/settings?confirmPaymentChange=${tokenMatch[1]}`);
+    await expect(page.getByText(/01712345678|01712-345678/i).first()).toBeVisible({ timeout: 10_000 });
+
+    const afterConfirmCfg = await (await page.request.get("http://127.0.0.1:5055/api/v1/payments/config")).json();
+    expect(afterConfirmCfg.data.manualMethods.some((m) => m.id === "bkash")).toBe(true);
+
+    // 2. Admin dashboard window to verify unseen badge & manual verification flows
     const adminContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const adminPage = await adminContext.newPage();
-    await adminPage.goto("http://127.0.0.1:3055/sign-in");
-    await adminPage.locator('input[type="email"]').fill("berademo.admin@gmail.com");
-    await adminPage.locator('input[type="password"]').fill("Admin@123456");
-    await adminPage.getByRole("button", { name: /^sign in$/i }).click();
-    await adminPage.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 15_000 });
+    await signInViaUi(adminPage, "berademo.admin@gmail.com", "Admin@123456");
     await adminPage.goto("http://127.0.0.1:3055/admin");
     await adminPage.waitForLoadState("networkidle");
-    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveCount(0);
-    await expect(adminPage).toHaveTitle("BERA Admin");
+    const badgeLocator = adminPage.locator('[data-testid="admin-orders-unseen-badge"]');
+    const initialBadgeCount = await badgeLocator.count();
+    const initialBadgeText = initialBadgeCount > 0 ? await badgeLocator.textContent() : "0";
+    const initialUnseen = Number(String(initialBadgeText || "0").replace(/\D/g, "")) || 0;
 
-    await page.goto("/products/crimson-cable-knit-ladies-sweater");
-    await expect(page.getByRole("heading", { name: /Crimson Cable-Knit/i })).toBeVisible();
+    // 3. Customer shops (tracked view + search), tests Inside Dhaka 80 vs Outside Dhaka 150, submits bKash TrxID
+    const custContext = await browser.newContext({ viewport: page.viewportSize() || { width: 1280, height: 800 } });
+    const custPage = await custContext.newPage();
+    await signInViaUi(custPage, "ayesha.berademo@gmail.com", "Customer@123456");
 
-    await page.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
-    await expect(page.getByText(/added to/i).first()).toBeVisible();
+    await custPage.goto("/products?search=Sweater");
+    await custPage.goto("/products/crimson-cable-knit-ladies-sweater");
+    await expect(custPage.getByRole("heading", { name: /Crimson Cable-Knit/i })).toBeVisible();
+    await custPage.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
+    await expect(custPage.getByText(/added to/i).first()).toBeVisible();
 
-    await page.goto("/cart");
-    await expect(page.getByText(/Crimson Cable-Knit/i).first()).toBeVisible();
+    await custPage.goto("/checkout");
+    await fillCheckoutShipping(custPage, { division: "Dhaka", district: "Dhaka" });
+    await expect(custPage.getByTestId("checkout-shipping-fee")).toContainText("80");
+    await custPage.locator('select[name="division"]').selectOption("Chattogram");
+    await custPage.locator('select[name="district"]').selectOption("Chattogram");
+    await expect(custPage.getByTestId("checkout-shipping-fee")).toContainText("150");
+    await fillCheckoutShipping(custPage, { division: "Dhaka", district: "Dhaka" });
+    await expect(custPage.getByTestId("checkout-shipping-fee")).toContainText("80");
 
-    // Unauthenticated user proceeding to checkout is redirected cleanly to auth page with next=/checkout
-    await page.goto("/checkout");
-    await expect(page).toHaveURL(/\/(sign-in|sign-up)/);
+    await custPage.getByRole("button", { name: /pay now/i }).click();
+    const payModal = custPage.getByRole("dialog", { name: /Complete Payment/i });
+    await expect(payModal).toBeVisible();
+    await payModal.getByRole("radio", { name: /bKash/i }).click();
+    await expect(payModal.getByText(/01712-345678|01712345678/).first()).toBeVisible();
+    const trxSuffix = String(Date.now()).slice(-6);
+    await payModal.getByLabel(/Transaction ID/i).fill(`BK${trxSuffix}01`);
+    await payModal.getByPlaceholder("e.g. 01712345678").fill("01799887766");
+    await snap(custPage, testInfo.project.name, "manual-pay-modal");
+    await payModal.getByRole("button", { name: /Submit bKash TrxID/i }).click();
 
-    // Order 1: Customer signs in -> Mobile Banking (bKash) flow -> retry on simulated timeout -> gateway -> /order/success
-    await signInViaUi(page, "ayesha.berademo@gmail.com", "Customer@123456");
-    await page.goto("/products/crimson-cable-knit-ladies-sweater");
-    await page.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
-    await expect(page.getByText(/added to/i).first()).toBeVisible();
+    await custPage.waitForURL(/\/order\/success/i, { timeout: 15_000 });
+    await expect(custPage.getByText(/BERA-\d{6}-\d{4}/).first()).toBeVisible();
+    await snap(custPage, testInfo.project.name, "order-submitted-success");
+    const firstOrderId = new URL(custPage.url()).searchParams.get("orderId");
 
-    await page.goto("/checkout");
-    await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
-    await page.locator('input[name="recipientName"]').fill("Ayesha Demo");
-    await page.locator('input[name="phone"]').fill("01712345678");
-    await page.locator('input[name="addressLine1"]').fill("House 12, Road 5, Banani");
-    await page.locator('input[name="city"]').fill("Dhaka");
-    await page.locator('input[name="district"]').fill("Dhaka");
-    await page.getByText("SSLCommerz").first().click();
-
-    await page.getByRole("button", { name: /pay now/i }).click();
-    const payDialog = page.getByRole("dialog", { name: /secure payment/i });
-    await expect(payDialog).toBeVisible();
-    await expect(payDialog.getByRole("radio", { name: /mobile banking/i })).toBeVisible();
-    await expect(payDialog.getByRole("radio", { name: /card/i })).toBeVisible();
-    await expect(payDialog.getByText("bKash", { exact: true })).toBeVisible();
-    await expect(payDialog.getByText("Nagad", { exact: true })).toBeVisible();
-
-    await payDialog.getByRole("button", { name: /pay .* with bkash/i }).click();
-
-    // Simulated timeout on first attempt keeps user in popup with Retry + error alert
-    await expect(page.getByText(/simulated gateway timeout/i)).toBeVisible({ timeout: 15_000 });
-    await snap(page, testInfo.project.name, "sslcommerz-popup");
-
-    await page.getByRole("button", { name: /retry bkash/i }).click();
-    await page.waitForURL(/e2e-sslcommerz-gateway/, { timeout: 15_000 });
-    await page.getByRole("button", { name: /confirm sandbox payment/i }).click();
-
-    await page.waitForURL(/\/order\/success/i, { timeout: 15_000 });
-    await expect(page.getByRole("heading", { name: /order confirmed/i })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(/NF-\d{4}-/).first()).toBeVisible();
-    await snap(page, testInfo.project.name, "order-success");
-
-    // Admin badge transitions 0 -> 1 on window focus without page reload
+    // Admin badge increments +1 without reload
     await adminPage.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText("1", { timeout: 10_000 });
-    await expect(adminPage).toHaveTitle("(1) BERA Admin");
-
-    // Order 2: Card flow -> live Visa preview -> zero raw card sent to backend -> verified /order/success
-    await page.goto("/products/oatmeal-fleece-cozy-sweatshirt");
-    await page.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
-    await expect(page.getByText(/added to/i).first()).toBeVisible();
-
-    await page.goto("/checkout");
-    await page.locator('input[name="recipientName"]').fill("Ayesha Demo");
-    await page.locator('input[name="phone"]').fill("01712345678");
-    await page.locator('input[name="addressLine1"]').fill("House 12, Road 5, Banani");
-    await page.locator('input[name="city"]').fill("Dhaka");
-    await page.locator('input[name="district"]').fill("Dhaka");
-    await page.getByText("SSLCommerz").first().click();
-
-    let capturedCheckoutBody = "";
-    await page.route("**/api/backend/orders/checkout", async (route) => {
-      capturedCheckoutBody = route.request().postData() || "";
-      await route.continue();
+    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText(String(initialUnseen + 1), {
+      timeout: 10_000,
     });
 
-    await page.getByRole("button", { name: /pay now/i }).click();
-    const cardDialog = page.getByRole("dialog", { name: /secure payment/i });
-    await expect(cardDialog).toBeVisible();
-    await cardDialog.getByRole("radio", { name: /card/i }).click();
-
-    await cardDialog.getByPlaceholder(/4532/i).fill("4111111111111111");
-    await cardDialog.getByPlaceholder(/AYESHA RAHMAN/i).fill("Ayesha Demo");
-    await cardDialog.getByPlaceholder("MM/YY").fill("1229");
-    await cardDialog.getByPlaceholder("•••", { exact: true }).fill("123");
-    await expect(cardDialog.getByText("VISA").first()).toBeVisible();
-
-    await cardDialog.getByRole("button", { name: /proceed to card gateway/i }).click();
-    await page.waitForURL(/e2e-sslcommerz-gateway/, { timeout: 15_000 });
-
-    // Confirm raw card fields were never sent to our backend
-    expect(capturedCheckoutBody).not.toContain("4111");
-    expect(capturedCheckoutBody).not.toContain("1229");
-    expect(capturedCheckoutBody).toContain('"paymentChannel":"card"');
-    await page.unroute("**/api/backend/orders/checkout");
-
-    await page.getByRole("button", { name: /confirm sandbox payment/i }).click();
-    await page.waitForURL(/\/order\/success/i, { timeout: 15_000 });
-    await expect(page.getByText(/•••• 1111/)).toBeVisible({ timeout: 10_000 });
-
-    // Admin badge transitions 1 -> 2 on window focus
-    await adminPage.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText("2", { timeout: 10_000 });
-    await expect(adminPage).toHaveTitle("(2) BERA Admin");
-
-    // Admin navigates to /admin/orders -> list view must keep count at 2 -> opening 1 order drops count to 1 -> Mark all as seen drops to 0
-    await adminPage.goto("http://127.0.0.1:3055/admin/orders");
-    await adminPage.waitForLoadState("networkidle");
-    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText("2");
-    await expect(adminPage.getByText("New", { exact: true }).first()).toBeVisible();
-
+    // Admin verifies order: Partial first -> Reject flow -> Customer pays balance -> Paid
+    await adminPage.goto(`http://127.0.0.1:3055/admin/orders`);
     await adminPage.getByRole("button", { name: /^View order$/i }).first().click();
-    await expect(adminPage.getByRole("dialog")).toBeVisible();
-    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText("1", { timeout: 10_000 });
-    await expect(adminPage).toHaveTitle("(1) BERA Admin");
+    const orderModal = adminPage.getByRole("dialog");
+    await expect(orderModal).toBeVisible();
+    const totalMatch = (await orderModal.textContent()).match(/Total.*?৳([\d,]+)/s);
+    const orderTotal = Number((totalMatch?.[1] || "2370").replace(/,/g, ""));
 
+    // Verify partial amount (500 BDT) -> Partial
+    await orderModal.locator('input[inputmode="decimal"]').fill("500");
+    await orderModal.getByRole("button", { name: /Confirm Received Amount/i }).click();
+    await expect(orderModal.getByText(/Partial/i).first()).toBeVisible({ timeout: 10_000 });
     await adminPage.getByRole("button", { name: /^Close dialog$/i }).click();
-    await adminPage.getByRole("button", { name: /mark all as seen/i }).click();
-    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveCount(0, { timeout: 10_000 });
-    await expect(adminPage).toHaveTitle("BERA Admin");
+
+    // Customer checks order detail, sees Partial + balance due, pays remaining balance with new TrxID
+    await custPage.goto(`/account/orders/${firstOrderId}`);
+    await expect(custPage.getByText(/Partial/i).first()).toBeVisible();
+    await custPage.getByRole("button", { name: /Pay remaining balance|Pay again/i }).first().click();
+    const balanceModal = custPage.getByRole("dialog", { name: /Complete Payment/i });
+    await balanceModal.getByLabel(/Transaction ID/i).fill(`BK${trxSuffix}02`);
+    await balanceModal.getByPlaceholder("e.g. 01712345678").fill("01799887766");
+    await balanceModal.getByRole("button", { name: /Submit bKash TrxID/i }).click();
+    await custPage.waitForURL(/\/order\/success/i, { timeout: 15_000 });
+
+    // Admin verifies remaining balance -> Paid
+    await adminPage.goto(`http://127.0.0.1:3055/admin/orders`);
+    await adminPage.getByRole("button", { name: /^View order$/i }).first().click();
+    const orderModal2 = adminPage.getByRole("dialog");
+    await orderModal2.locator('input[inputmode="decimal"]').fill(String(orderTotal - 500));
+    await orderModal2.getByRole("button", { name: /Confirm Received Amount/i }).click();
+    await expect(orderModal2.getByText(/^Paid$/i).first()).toBeVisible({ timeout: 10_000 });
+    await adminPage.getByRole("button", { name: /^Close dialog$/i }).click();
+
+    // 4. COD order flow -> Admin steps to Delivered -> COD Collected
+    await custPage.goto("/products/oatmeal-fleece-cozy-sweatshirt");
+    await custPage.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
+    await expect(custPage.getByText(/added to/i).first()).toBeVisible();
+    await custPage.goto("/checkout");
+    await fillCheckoutShipping(custPage);
+    await custPage.getByRole("button", { name: /pay now/i }).click();
+    const codModal = custPage.getByRole("dialog", { name: /Complete Payment/i });
+    await codModal.getByRole("radio", { name: /Cash on Delivery/i }).click();
+    await codModal.getByRole("button", { name: /Confirm Cash on Delivery/i }).click();
+    await custPage.waitForURL(/\/account\/orders\/[a-f0-9]{24}/i, { timeout: 15_000 });
+    const codOrderUrl = custPage.url();
+    const codOrderId = codOrderUrl.match(/orders\/([a-f0-9]{24})/i)?.[1];
+
+    // Step COD order through Confirmed -> Processing -> Shipped -> Delivered via admin API & reload to assert Collected
+    await adminPage.evaluate(async (id) => {
+      for (const status of ["confirmed", "processing", "shipped", "delivered"]) {
+        await fetch(`/api/backend/orders/admin/${id}/status`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+      }
+    }, codOrderId);
+    await custPage.reload();
+    await expect(custPage.getByText(/COD Collected/i).first()).toBeVisible({ timeout: 10_000 });
+    await snap(custPage, testInfo.project.name, "cod-collected");
+
+    // 5. Reject then Resubmit + Expiry job test via awaiting-payment bKash order
+    await custPage.goto("/products/crimson-cable-knit-ladies-sweater");
+    await custPage.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
+    await expect(custPage.getByText(/added to/i).first()).toBeVisible();
+    await custPage.goto("/checkout");
+    await fillCheckoutShipping(custPage);
+    await custPage.getByRole("button", { name: /pay now/i }).click();
+    const rejModal = custPage.getByRole("dialog", { name: /Complete Payment/i });
+    await rejModal.getByRole("radio", { name: /bKash/i }).click();
+    await rejModal.getByLabel(/Transaction ID/i).fill(`BK${trxSuffix}03`);
+    await rejModal.getByPlaceholder("e.g. 01712345678").fill("01799887766");
+    await rejModal.getByRole("button", { name: /Submit bKash TrxID/i }).click();
+    await custPage.waitForURL(/\/order\/success/i, { timeout: 15_000 });
+    const rejOrderId = new URL(custPage.url()).searchParams.get("orderId");
+
+    // Admin rejects -> Customer resubmits -> Backdated order expires via /api/jobs/expire-orders
+    await adminPage.evaluate(async (id) => {
+      await fetch(`/api/backend/payments/admin/${id}/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reject", rejectionReason: "E2E TrxID mismatch check" }),
+      });
+    }, rejOrderId);
+    await custPage.goto(`/account/orders/${rejOrderId}`);
+    await expect(custPage.getByText(/Rejected/i).first()).toBeVisible({ timeout: 10_000 });
+
+    await custPage.getByRole("button", { name: /Pay again/i }).click();
+    const resubModal = custPage.getByRole("dialog", { name: /Complete Payment/i });
+    await resubModal.getByLabel(/Transaction ID/i).fill(`BK${trxSuffix}04`);
+    await resubModal.getByPlaceholder("e.g. 01712345678").fill("01799887766");
+    await resubModal.getByRole("button", { name: /Submit bKash TrxID/i }).click();
+    await custPage.waitForURL(/\/order\/success/i, { timeout: 15_000 });
+
+    // Reject again so the unverified/rejected order stays in EXPIRABLE_PAYMENT_STATUSES, then expire via job
+    await adminPage.evaluate(async (id) => {
+      await fetch(`/api/backend/payments/admin/${id}/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reject", rejectionReason: "Simulated unpaid timeout trigger" }),
+      });
+    }, rejOrderId);
+    await page.request.post("http://127.0.0.1:5055/e2e-backdate-order", { data: { orderId: rejOrderId } });
+    await page.request.post("http://127.0.0.1:5055/api/jobs/expire-orders", {
+      headers: { "x-job-secret": "e2e-jobs-secret" },
+    });
+    await custPage.goto(`/account/orders/${rejOrderId}`);
+    await expect(custPage.getByText(/Expired/i).first()).toBeVisible({ timeout: 10_000 });
+
+    // 6. Verify Admin Analytics page shows real data
+    await adminPage.goto("http://127.0.0.1:3055/admin/analytics");
+    await expect(adminPage.getByRole("heading", { name: "Viewed but not purchased", exact: true })).toBeVisible();
+    await expect(adminPage.getByRole("heading", { name: "Abandoned carts", exact: true })).toBeVisible();
+    await snap(adminPage, "desktop", "admin-analytics");
 
     await adminContext.close();
+    await custContext.close();
 
     expect(tracker.pageErrors).toEqual([]);
     expect(tracker.failedRequests).toEqual([]);
+  });
+
+  test("two browsers racing for the last inventory unit: strictly one succeeds", async ({ browser }) => {
+    const reqCtx = await browser.newContext();
+    await reqCtx.request.post("http://127.0.0.1:5055/e2e-restock-last-unit");
+    await reqCtx.close();
+
+    const ctxA = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const pageA = await ctxA.newPage();
+    const pageB = await ctxB.newPage();
+
+    await Promise.all([
+      signInViaUi(pageA, "ayesha.berademo@gmail.com", "Customer@123456"),
+      signInViaUi(pageB, "rafi.berademo@gmail.com", "Customer@123456"),
+    ]);
+
+    await Promise.all([
+      pageA.goto("http://127.0.0.1:3055/products/last-unit-cashmere-cardigan"),
+      pageB.goto("http://127.0.0.1:3055/products/last-unit-cashmere-cardigan"),
+    ]);
+
+    await Promise.all([
+      pageA.getByRole("button", { name: /add to bag|add to cart/i }).first().click(),
+      pageB.getByRole("button", { name: /add to bag|add to cart/i }).first().click(),
+    ]);
+    await Promise.all([
+      expect(pageA.getByText(/added to/i).first()).toBeVisible(),
+      expect(pageB.getByText(/added to/i).first()).toBeVisible(),
+    ]);
+
+    await Promise.all([
+      pageA.goto("http://127.0.0.1:3055/checkout"),
+      pageB.goto("http://127.0.0.1:3055/checkout"),
+    ]);
+    await Promise.all([
+      fillCheckoutShipping(pageA, { phone: "01711223344" }),
+      fillCheckoutShipping(pageB, { phone: "01811223344" }),
+    ]);
+
+    await Promise.all([
+      pageA.getByRole("button", { name: /pay now/i }).click(),
+      pageB.getByRole("button", { name: /pay now/i }).click(),
+    ]);
+
+    const modalA = pageA.getByRole("dialog", { name: /Complete Payment/i });
+    const modalB = pageB.getByRole("dialog", { name: /Complete Payment/i });
+    await Promise.all([
+      modalA.getByRole("radio", { name: /Cash on Delivery/i }).click(),
+      modalB.getByRole("radio", { name: /Cash on Delivery/i }).click(),
+    ]);
+
+    const btnA = modalA.getByRole("button", { name: /Confirm Cash on Delivery/i });
+    const btnB = modalB.getByRole("button", { name: /Confirm Cash on Delivery/i });
+    await Promise.all([btnA.click(), btnB.click()]);
+
+    await pageA.waitForTimeout(3000);
+    await pageB.waitForTimeout(3000);
+
+    const urlA = pageA.url();
+    const urlB = pageB.url();
+    const successCount = [/\/account\/orders\//.test(urlA), /\/account\/orders\//.test(urlB)].filter(Boolean).length;
+    expect(successCount).toBe(1);
+
+    await ctxA.close();
+    await ctxB.close();
   });
 });

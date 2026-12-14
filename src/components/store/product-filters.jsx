@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 import { buildQuery, titleCase } from "@/lib/utils";
 const SORT_OPTIONS = ["newest", "oldest", "price_asc", "price_desc", "popular", "rating"];
 function normalizedQuery(filters) {
@@ -53,7 +54,11 @@ export function ProductFilters({ categories, brands, filters, total, }) {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <form className="relative flex-1" onSubmit={(event) => {
             event.preventDefault();
-            navigate({ search: search.trim() || undefined });
+            const q = search.trim();
+            if (q) {
+                trackAnalyticsEvent({ eventType: "search", searchQuery: q });
+            }
+            navigate({ search: q || undefined });
         }}>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-400"/>
           <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search for styles, fabrics…" aria-label="Search products" className="pl-10"/>

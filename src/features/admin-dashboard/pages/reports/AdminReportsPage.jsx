@@ -1,10 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { toast } from "sonner";
-import { Banknote, ClipboardList, Download, Package, TrendingUp } from "lucide-react";
+import { Banknote, ClipboardList, Download, Eye, Package, Search, ShoppingBag, ShoppingCart, TrendingUp } from "lucide-react";
 import { useAdminQuery } from "@/features/admin-dashboard/api/adminQuery";
-import { Skeleton } from "@/components/ui/feedback";
+import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { StatCard } from "@/features/admin-dashboard/components/StatCard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +13,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeading } from "@/components/ui/section-heading";
 import { MONTH_LABELS } from "@/features/admin-dashboard/data/adminDashboardData";
-import { formatBDT } from "@/lib/utils";
+import { formatBDT, formatDate } from "@/lib/utils";
 
 const RevenueAreaChart = dynamic(() => import("@/features/admin-dashboard/components/Charts").then((mod) => mod.RevenueAreaChart), {
   loading: () => <Skeleton className="h-[300px] w-full" />,
@@ -31,6 +32,7 @@ const monthDate = (month) => {
 export default function AdminReportsPage() {
     const salesQuery = useAdminQuery(["admin", "reports", "monthly-sales"], "admin/dashboard/monthly-sales");
     const inventoryQuery = useAdminQuery(["admin", "reports", "inventory"], "admin/reports/inventory");
+    const analyticsQuery = useAdminQuery(["admin", "analytics", "overview"], "analytics/admin/overview?days=30&abandonedAfterMinutes=30");
     const [from, setFrom] = useState("");
     const [to, setTo] = useState("");
     const sales = useMemo(() => {
@@ -135,5 +137,112 @@ export default function AdminReportsPage() {
             </div>))}
         </CardBody>
       </Card>
+
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Product views (30d)" value={(analyticsQuery.data?.summary?.productViews ?? 0).toLocaleString("en-BD")} icon={<Eye className="size-5"/>} hint="Bots & staff excluded" trend="flat"/>
+          <StatCard label="Cart additions (30d)" value={(analyticsQuery.data?.summary?.addToCarts ?? 0).toLocaleString("en-BD")} icon={<ShoppingCart className="size-5"/>} hint="Items added to bag" trend="flat"/>
+          <StatCard label="Checkout starts (30d)" value={(analyticsQuery.data?.summary?.checkoutStarts ?? 0).toLocaleString("en-BD")} icon={<ShoppingBag className="size-5"/>} hint={`Conversion: ${analyticsQuery.data?.summary?.viewToOrderRate ?? 0}%`} trend="flat"/>
+          <StatCard label="Abandoned carts" value={(analyticsQuery.data?.summary?.abandonedCartCount ?? 0).toLocaleString("en-BD")} icon={<Search className="size-5"/>} hint="Idle 30m+ with items" trend="flat"/>
+        </div>
+
+        <div className="grid gap-5 xl:grid-cols-2">
+          <Card>
+            <CardHeader title="Viewed but not purchased" description="Products drawing shopper interest without matching orders"/>
+            <CardBody>
+              {analyticsQuery.isLoading ? (
+                <Skeleton className="h-44 w-full" />
+              ) : (analyticsQuery.data?.viewedNotPurchased?.length ?? 0) === 0 ? (
+                <EmptyState icon={<Eye className="size-5"/>} title="No unpurchased view gaps yet" description="Once shoppers browse products without ordering them, insights appear here." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-ink-100 text-[10px] font-bold uppercase tracking-wider text-ink-400">
+                        <th className="py-2 pr-3">Product</th>
+                        <th className="py-2 pr-3">Views</th>
+                        <th className="py-2 pr-3">Carts</th>
+                        <th className="py-2 pr-3">Orders</th>
+                        <th className="py-2 text-right">Price</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-ink-50">
+                      {analyticsQuery.data.viewedNotPurchased.map((item) => (
+                        <tr key={item._id} className="hover:bg-cream-50/60">
+                          <td className="py-2.5 pr-3">
+                            <Link href={`/admin/products/${item._id}`} className="font-semibold text-ink-900 hover:text-brand-700 hover:underline">
+                              {item.name}
+                            </Link>
+                            <p className="text-[11px] text-ink-400">SKU: {item.sku}</p>
+                          </td>
+                          <td className="py-2.5 pr-3 font-semibold text-ink-800">{item.viewCount}</td>
+                          <td className="py-2.5 pr-3 text-ink-600">{item.cartCount}</td>
+                          <td className="py-2.5 pr-3 text-ink-600">{item.purchaseCount}</td>
+                          <td className="py-2.5 text-right font-semibold text-ink-900">{formatBDT(item.price)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card>
+            <CardHeader title="Abandoned carts" description="Customer and guest carts inactive for over 30 minutes"/>
+            <CardBody>
+              {analyticsQuery.isLoading ? (
+                <Skeleton className="h-44 w-full" />
+              ) : (analyticsQuery.data?.abandonedCarts?.length ?? 0) === 0 ? (
+                <EmptyState icon={<ShoppingCart className="size-5"/>} title="No abandoned carts" description="Active carts older than 30 minutes with items appear here automatically." />
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-ink-100 text-[10px] font-bold uppercase tracking-wider text-ink-400">
+                        <th className="py-2 pr-3">Shopper</th>
+                        <th className="py-2 pr-3">Items</th>
+                        <th className="py-2 pr-3">Subtotal</th>
+                        <th className="py-2 text-right">Last updated</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-ink-50">
+                      {analyticsQuery.data.abandonedCarts.map((cart) => (
+                        <tr key={cart._id} className="hover:bg-cream-50/60">
+                          <td className="py-2.5 pr-3">
+                            <p className="font-semibold text-ink-900">{cart.customerName}</p>
+                            <p className="text-[11px] text-ink-400">{cart.customerEmail || cart.customerPhone || "Anonymous session"}</p>
+                          </td>
+                          <td className="py-2.5 pr-3 text-ink-700">
+                            {cart.itemCount} item{cart.itemCount === 1 ? "" : "s"}
+                            {cart.items?.[0]?.name && (
+                              <p className="truncate max-w-[160px] text-[11px] text-ink-400">{cart.items[0].name}</p>
+                            )}
+                          </td>
+                          <td className="py-2.5 pr-3 font-semibold text-brand-700">{formatBDT(cart.subtotal)}</td>
+                          <td className="py-2.5 text-right text-ink-500">{formatDate(cart.updatedAt)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardBody>
+          </Card>
+        </div>
+
+        {(analyticsQuery.data?.topSearches?.length ?? 0) > 0 && (
+          <Card>
+            <CardHeader title="Top customer searches (30d)" description="Real search phrases entered by storefront shoppers"/>
+            <CardBody className="flex flex-wrap gap-2">
+              {analyticsQuery.data.topSearches.map((item) => (
+                <Badge key={item.query} tone="brand">
+                  {item.query} ({item.count})
+                </Badge>
+              ))}
+            </CardBody>
+          </Card>
+        )}
+      </div>
     </div>);
 }

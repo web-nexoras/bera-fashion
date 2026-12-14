@@ -31,16 +31,11 @@ export const ROUTES = {
     login: "/sign-in",
     register: "/sign-up",
 };
+import { ORDER_STATUS_LIST, PAYMENT_STATUS_LIST } from "./orderStateMachine";
+
 export const PENDING_ORDER_ITEM_KEY = "bera:pending-order-item";
-export const ORDER_STATUSES = [
-    "pending",
-    "confirmed",
-    "processing",
-    "shipped",
-    "delivered",
-    "cancelled",
-];
-export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
+export const ORDER_STATUSES = ORDER_STATUS_LIST;
+export const PAYMENT_STATUSES = PAYMENT_STATUS_LIST;
 export const PRODUCT_STATUSES = ["draft", "active", "inactive", "out_of_stock"];
 export const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 export const BANGLADESH_DIVISIONS = [

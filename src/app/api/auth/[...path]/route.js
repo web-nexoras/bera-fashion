@@ -33,7 +33,7 @@ function publicSession(payload) {
   return { user: payload.user, isAuthenticated: true };
 }
 
-async function callBackend(pathname, method, body, token) {
+async function callBackend(pathname, method, body, token, visitorId = "") {
   const fullPath = pathname.startsWith("auth/") ? pathname : `auth/${pathname}`;
   try {
     const targetUrl = await resolvedBackendUrl(fullPath);
@@ -42,6 +42,7 @@ async function callBackend(pathname, method, body, token) {
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(visitorId ? { "X-Visitor-Id": visitorId } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
@@ -163,7 +164,13 @@ export async function POST(request, context) {
     return response;
   }
 
-  const envelope = await callBackend(backendPath, backendMethod, outgoing, existingSession?.accessToken);
+  const envelope = await callBackend(
+    backendPath,
+    backendMethod,
+    outgoing,
+    existingSession?.accessToken,
+    request.headers.get("x-visitor-id") || "",
+  );
   if (!envelope.success) {
     return NextResponse.json(envelope, { status: envelope.status ?? 401 });
   }

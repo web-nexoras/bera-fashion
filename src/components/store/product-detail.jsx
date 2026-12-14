@@ -2,11 +2,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, ChevronDown, Heart, RotateCcw, ShieldCheck, Star, Truck, } from "lucide-react";
 import { toast } from "sonner";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
+import { trackAnalyticsEvent } from "@/lib/analytics";
 import { PENDING_ORDER_ITEM_KEY } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,11 @@ export function ProductDetail({ product }) {
     const [busy, setBusy] = useState(false);
     const favorite = isWishlisted(product._id);
     const [openSection, setOpenSection] = useState("description");
+    useEffect(() => {
+        if (!product?._id)
+            return;
+        trackAnalyticsEvent({ eventType: "product_view", productId: product._id });
+    }, [product?._id]);
     const selectedVariant = availableVariants.find((variant) => (variant.size ?? "One Size") === selectedSize) ??
         availableVariants[0];
     const price = selectedVariant?.price ?? productPrice(product);

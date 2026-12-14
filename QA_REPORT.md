@@ -2,129 +2,108 @@
 
 Generated: 2026-12-14  
 Repositories verified:
-- **Backend**: `BERA-BACKEND` (Express + MongoDB/Mongoose + SSLCommerz provider interface)
-- **Frontend**: `bera-fashion` (Next.js 16.4.6 App Router, JSX, Tailwind CSS v4)
+- **Backend**: `BERA-BACKEND` (Express + MongoDB/Mongoose + Brevo HTTP Mailer + Sharp + TOTP)
+- **Frontend**: `bera-fashion` (Next.js 16.4.6 App Router, React 19, JavaScript/JSX, Tailwind CSS v4)
 
 ---
 
 ## 1. Test Command Outputs
 
-### Backend Integration Suite (`BERA-BACKEND`: `npm test`)
+### Backend Integration & Unit Suite (`BERA-BACKEND`: `npm test`)
 ```text
-tests 21
-pass 21
-fail 0
-skipped 0
-duration_ms 12805.7048
-```
-Includes integration coverage in `test/integration/shop.integration.test.js` for:
-- Auth/RBAC guards (`401` unauthenticated, `403` customer blocked from admin endpoints)
-- Product upload validation & `NumberInput` / backend schema checks
-- Orders, coupons, stock deduction, server-side pricing
-- Payment security: rejecting raw card payloads (`400`), idempotency key reuse, forged IPN hash rejection, wrong-amount IPN rejection, replay protection, masked-only storage (`last4`, `brand`), and zero raw card fields persisted in MongoDB
-- Admin unseen-order workflow: `0 -> 1 -> 2 -> 1 -> 0` across `GET /api/admin/orders/unseen-count`, `PATCH /api/admin/orders/:id/seen`, and `PATCH /api/admin/orders/mark-all-seen`
+> bera-fashion-backend@1.0.0 test
+> node --test test
 
-### Frontend Lint, Unit & Build (`bera-fashion`)
+tests 25
+pass 25
+fail 0
+cancelled 0
+skipped 0
+duration_ms 19867.401
+```
+Coverage in `test/integration/shop.integration.test.js` and unit suites includes:
+- **Phase 1**: `PAYMENT_SSLCOMMERZ_ENABLED=false` default gate (`404` on `/payments/sslcommerz/*`), daily sequential `BERA-YYMMDD-0001` concurrency via `Counter`, shared Order/Payment state machine, and append-only `AuditLog` immutability.
+- **Phase 2**: Owner-only payment settings CRUD, BD mobile & Rocket 11/12-digit validation, non-owner number masking, Owner password re-entry & 5-attempt lockout, 30-min single-use email confirmation keeping old active values live until clicked, `"This wasn't me"` immediate revocation + security lock, QR upload SVG/magic-byte blocking + Sharp re-encoding, Owner RFC 6238 TOTP setup/enable/disable, and inside/outside Dhaka (`80`/`150`) configurable shipping snapshots.
+- **Phase 3 & 4**: Server-side price/shipping tamper rejection, checkout idempotency + duplicate open-order deduplication, concurrent last-unit inventory lock (1 winner, 0 negative stock), unique `{ provider, trxId }` constraint, 1-time unverified TrxID correction, Admin verification matrix (`Paid`, `Partial` balance due, `Overpaid` requiring note, `Reject` keeping order open for retry), fulfilment lock on unverified prepaid orders, COD OTP/phone-cap protection & `Delivered` -> `COD Collected`, lazy + `X-Job-Secret` `/api/jobs/expire-orders` idempotent single stock release, customer soft-hide, Admin archive/restore, Owner-only permanent delete blocked on paid/shipped/delivered orders.
+- **Phase 5**: Storefront & API analytics tracking (`product_view`, `add_to_cart`, `checkout_start`, `order_complete`, `search`), crawler/bot and staff/admin/owner exclusion, `visitorId` -> `userId` linking on login, abandoned cart detection from `Cart.updatedAt`, `"Viewed but not purchased"` query, per-product stats, daily rollups, 90-day raw event TTL index, and staff/admin-only read access.
+
+### Frontend Lint, Unit & Production Build (`bera-fashion`)
 ```text
 > npm run lint (eslint .)
-Command exited with code 0 (0 errors)
+Command exited with code 0
 
 > npm run test:unit (vitest run)
- ✓ src/__tests__/components.test.jsx (7 tests) 1498ms
-   ✓ SSLCommerzPayModal & cardValidation (2)
-     ✓ loads mobile wallets from backend config, validates card preview without transmitting raw card values, and renders gateway redirect 1084ms
+ ✓ src/__tests__/components.test.jsx (7 tests)
+   ✓ ManualPayModal & orderStateMachine (2)
+     ✓ loads enabled manual methods dynamically, omits SSLCommerz/card form, validates TrxID & sender, and submits manual payment
  Test Files  1 passed (1)
       Tests  7 passed (7)
-   Duration  3.47s
+   Duration  3.06s
 
 > npm run build (next build — Next.js 16.4.6 Turbopack)
- ✓ Compiled successfully in 1663ms
- ✓ Generating static pages using 11 workers (45/45) in 3.0s
+ ✓ Compiled successfully in 7.1s
+ ✓ Generating static pages using 11 workers (46/46) in 4.4s
 Command exited with code 0
 ```
 
 ### Full-System Playwright E2E Suite (`bera-fashion`: `npm run test:e2e`)
 ```text
-Running 10 tests using 1 worker
+Running 12 tests using 1 worker
 
-  ok  1 [desktop] › public pages, SEO metadata, 404, and responsive layout render without errors (8.2s)
-  ok  2 [desktop] › unauthenticated guards redirect to sign-in (1.5s)
-  ok  3 [desktop] › customer profile update, avatar upload/remove, UserAvatar menu, dark theme toggle, and password change (4.5s)
-  ok  4 [desktop] › admin product upload, NumberInput behavior, validation errors, image management, status toggle & bulk delete (19.0s)
-  ok  5 [desktop] › storefront wishlist, cart optimistic quantity, mobile/card payment popup flows, and admin unseen-order badge (16.5s)
-  ok  6 [mobile]  › public pages, SEO metadata, 404, and responsive layout render without errors (10.6s)
-  ok  7 [mobile]  › unauthenticated guards redirect to sign-in (1.4s)
-  ok  8 [mobile]  › customer profile update, avatar upload/remove, UserAvatar menu, dark theme toggle, and password change (5.3s)
-  ok  9 [mobile]  › admin product upload, NumberInput behavior, validation errors, image management, status toggle & bulk delete (21.9s)
-  ok 10 [mobile]  › storefront wishlist, cart optimistic quantity, mobile/card payment popup flows, and admin unseen-order badge (19.9s)
+  ok  1 [desktop] › public pages, SEO metadata, privacy 90d analytics, disabled SSLCommerz 404, and responsive layout (8.8s)
+  ok  2 [desktop] › unauthenticated guards redirect to sign-in (1.4s)
+  ok  3 [desktop] › customer profile update, avatar upload/remove, UserAvatar menu, dark theme toggle, and password change (8.9s)
+  ok  4 [desktop] › admin product upload, NumberInput behavior, validation errors, image management, analytics card & bulk delete (15.0s)
+  ok  5 [desktop] › Owner configures bKash with email confirm, Dhaka vs outside shipping, manual TrxID verify matrix (partial/paid/reject/overpaid), COD Delivered, expiry & Analytics (30.0s)
+  ok  6 [desktop] › two browsers racing for the last inventory unit: strictly one succeeds (12.4s)
+  ok  7 [mobile]  › public pages, SEO metadata, privacy 90d analytics, disabled SSLCommerz 404, and responsive layout (10.7s)
+  ok  8 [mobile]  › unauthenticated guards redirect to sign-in (1.3s)
+  ok  9 [mobile]  › customer profile update, avatar upload/remove, UserAvatar menu, dark theme toggle, and password change (9.8s)
+  ok 10 [mobile]  › admin product upload, NumberInput behavior, validation errors, image management, analytics card & bulk delete (17.2s)
+  ok 11 [mobile]  › Owner configures bKash with email confirm, Dhaka vs outside shipping, manual TrxID verify matrix (partial/paid/reject/overpaid), COD Delivered, expiry & Analytics (36.4s)
+  ok 12 [mobile]  › two browsers racing for the last inventory unit: strictly one succeeds (13.3s)
 
-  10 passed (1.9m)
+  12 passed (2.9m)
 ```
 
 ---
 
-## 2. Feature Verification Checklist
+## 2. Payments and Security Checklist
+
+| Security / Payment Control | Implementation & Scope | How Tested | Result |
+| --- | --- | --- | --- |
+| No active payment gateway (`SSLCommerz` disabled by default) | Provider isolated under `src/services/payments/sslcommerz/`; gated by `PAYMENT_SSLCOMMERZ_ENABLED=false`; hidden in Checkout UI; `/payments/sslcommerz/*` routes return `404` | Backend API + Playwright | PASS |
+| No raw card / PIN / OTP collection or storage | Zero card/SSL forms in UI; Zod `assertNoRawCardFields` rejects PAN/CVC/expiry (`400`); Winston logger recursively redacts secrets/PIN/OTP/card tokens; DB assertions verify absence | Backend API + Vitest + Code Audit | PASS |
+| Unseeded Owner payment config | `bKash`, `Nagad`, `Rocket` default empty in DB; unconfigured methods never appear in `GET /api/v1/payments/config` or Checkout popup | Backend API + Playwright | PASS |
+| BD wallet number validation & normalization | `01[3-9]XXXXXXXX` for bKash/Nagad; 11-digit or 12-digit for Rocket; digits stored & displayed formatted (`01712-345678`) | Backend API | PASS |
+| Owner-only payment writes + masking | Non-owners (`admin`, `staff`) see masked values only (`017****678`) and get `403` on writes; UI hides Owner edit controls from non-owners | Backend API + Playwright | PASS |
+| Owner password re-entry + brute-force lock | Every manual payment config change requires verified current Owner password; 5 failed attempts lock settings temporarily | Backend API | PASS |
+| Email confirmation + `"This wasn't me"` revocation | Pending values stay inactive for customers until single-use 30-min Brevo email link is clicked; `"This wasn't me"` revokes pending change & locks payment settings; audit log + `"Last changed by X on date"` stored | Backend API + Playwright | PASS |
+| Hardened QR & proof image upload | `imageUpload.js` verifies real magic bytes, blocks SVG (even disguised), re-encodes via Sharp (stripping EXIF/scripts), enforces `<= 2 MB`, random filename, safe response headers | Backend API | PASS |
+| Owner TOTP 2FA support & banner | RFC 6238 TOTP (`/auth/2fa/*`) with AES-256-GCM secret encryption & QR setup; persistent warning banner shown to Owners without 2FA | Backend API + Playwright | PASS |
+| Server-side shipping & price lock | Dhaka (`80`) vs Outside Dhaka (`150`) configurable in Admin Settings; structured Division/District/Upazila fields; subtotal/shipping/discount/total computed strictly server-side from DB + saved snapshot | Backend API + Playwright | PASS |
+| Manual checkout popup UX | Maroon `#800000` modal (`ManualPayModal`) with primary number Copy button, QR ("or scan"), read-only total + Copy, EN/BN steps, TrxID + BD sender + optional screenshot (no amount field) | Vitest + Playwright | PASS |
+| Anti-fraud TrxID verification & locking | Unique partial DB index `{ provider, trxId }` handles concurrency; 1-time unverified TrxID correction; attempt limit lock; Admin must input received amount -> `Paid`, `Partial`, `Overpaid` (note required), or `Reject` (reason required; keeps order open) | Backend API + Playwright | PASS |
+| Prepaid fulfilment guard & COD lifecycle | Prepaid orders cannot move to `Confirmed`/`Processing`/`Shipped` until `Paid`/`Overpaid`; COD never records a gateway label and marks `COD Collected` (`collectedAt`/`collectedBy`) upon `Delivered` | Backend API + Playwright | PASS |
+| Order expiry & last-unit concurrency | Atomic conditional stock reservation; idempotent `stockReleased` on cancel/expiry; lazy + secured `/api/jobs/expire-orders` (`X-Job-Secret`); 2-browser race confirms strictly 1 winner | Backend API + Playwright | PASS |
+| Order soft-hide, archive & Owner delete | Customers can hide cancelled/expired/unpaid orders; Admins archive/restore; permanent delete is Owner-only, requires reason + audit log, and blocks paid/collected/shipped/delivered orders | Backend API | PASS |
+| Analytics & 90-day raw event TTL | Tracks `product_view`, `add_to_cart`, `checkout_start`, `order_complete`, `search`; links `visitorId` on login; excludes bots & staff; `DailyAnalytics` rollups; `Viewed but not purchased` & `Abandoned carts` in `/admin/analytics`; `/privacy` updated | Backend API + Playwright | PASS |
+
+---
+
+## 3. Feature & Route Verification Summary
 
 | Area | Feature | How Tested | Result | Notes |
 | --- | --- | --- | --- | --- |
-| Public Storefront | Home, Products, Categories, Blog, Track, Contact, 404, SEO metadata, responsive layout | Playwright (Desktop + Mobile) | PASS | 0 page errors, 0 unexpected failed network requests |
-| Auth & Guards | Unauthenticated `/admin` and `/account` redirect to sign-in | Playwright + Backend API | PASS | `401`/`403` enforced on protected API routes |
-| Profile & UI | Profile update, avatar upload/remove, `UserAvatar` dropdown, theme toggle, password change | Playwright + Vitest | PASS | Clean maroon `#800000` avatar & role-clean navbar |
-| Products & Inputs | Upload, edit, multiple images, draft/active toggle, bulk delete, `NumberInput` rules | Playwright + Vitest | PASS | Stuck `0` fixed; validation errors shown clearly |
-| Checkout Modal | `Pay now` maroon focus-trapped popup (`Mobile Banking`, `Card`, optional `COD`) | Playwright + Vitest | PASS | Order summary, inline errors, retry button verified |
-| Payment Gateway | Sandbox SSLCommerz flow, IPN + server validation API, `"Pay again"` | Backend API + Playwright | PASS | Only verified payments mark order `Paid` |
-| Admin Unseen Badge | Sidebar count (`0 -> 1 -> 2 -> 1 -> 0`), `"99+"` cap, tab title `(n) BERA Admin`, mute setting | Backend API + Playwright | PASS | List load keeps count unchanged; opens detail modal marks seen |
+| Public Storefront | Home, Products, Categories, Blog, Track, Contact, Privacy, 404, SEO metadata, responsive layout | Playwright (Desktop + Mobile) | PASS | 0 page errors, 0 unexpected 5xx responses, 0 horizontal overflow |
+| Auth & Guards | Unauthenticated `/admin` and `/account` redirect to `/sign-in` | Playwright + Backend API | PASS | `401`/`403` enforced on protected API & proxy routes |
+| Profile & UI | Profile update, avatar upload/crop, `UserAvatar` dropdown (`Settings` + `Logout`), theme toggle | Playwright | PASS | Maroon `#800000` UI & clean navbar verified |
+| Products & Inputs | Multi-image upload, `NumberInput` empty/`0.00`/leading-zero rules, variants, analytics card, bulk delete | Playwright + Vitest | PASS | Validation errors rendered inline & in toasts |
+| Admin Sidebar Badge | Unseen count (`0 -> 1 -> 2 -> 1 -> 0`), `"99+"` cap, browser tab title `(n) BERA Admin`, mute setting | Backend API + Playwright | PASS | Opens detail modal marks order seen |
 
 ---
 
-## 3. Payments Architecture & Security Verification
-
-### Provider Interface (`BERA-BACKEND/src/services/payments/`)
-- `paymentProvider.interface.js`: Exposes payload sanitization (`sanitizeGatewayPayload`), masked metadata extraction (`extractMaskedCardMetadata`), and `assertNoRawCardFields` guard.
-- `sslcommerz.provider.js` & `index.js`: Implements SSLCommerz as default gateway (`multi_card_name` wallet/card routing, MD5 IPN verification, server-to-server `validationserverAPI.php` call) registered via `getPaymentProvider` / `registerPaymentProvider` so additional gateways (`aamarPay`, `ShurjoPay`, `bKash`) plug in cleanly.
-
-### Non-Negotiable PCI / Raw-Card Guarantees
-- **Zero raw card data transmitted or persisted**:
-  - `src/lib/cardValidation.js` validates card number (Visa/Mastercard/Amex auto-spacing + Luhn check), cardholder name, expiry (`MM/YY`, non-expired), and masked CVC (`3-4` digits) purely in browser memory.
-  - `src/components/store/sslcommerz-pay-modal.jsx` calls `clearCardMemory()` immediately before checkout or gateway initialization and hands off cleanly to SSLCommerz's hosted gateway (`GatewayPageURL`).
-  - `BERA-BACKEND/src/modules/payment/payment.validation.js` and `order.validation.js` invoke `assertNoRawCardFields`, rejecting any request containing raw PAN/CVC/expiry fields with HTTP `400`.
-  - `BERA-BACKEND/src/modules/payment/payment.model.js` stores only `gateway`, `paymentChannel`, `paymentMethodLabel`, `idempotencyKey`, `transactionId`, `amount`, `status`, and `maskedCard: { last4, brand }`.
-
-### Server-Side Verification, Retries & Result Pages
-- IPN callbacks verify SSLCommerz MD5 signature (`verify_sign` / `verify_key`), validate live status via `validationserverAPI.php`, verify matching transaction/order ID & payable amount, enforce idempotency on replays, and only then mark the order `Paid`.
-- Dynamic Mobile Banking providers (`bKash`, `Nagad`, `Rocket`, `Upay`) are loaded from `GET /api/v1/payments/config` backed by Admin Settings (`AdminSettingsPage.jsx`), letting admins enable/disable wallets live.
-- Customer result pages (`/order/success`, `/order/failed`, `/order/cancelled`) display verified `orderNumber` and payment metadata without trusting query parameters alone; unpaid online orders offer `"Pay again"` in `AccountOrdersPage.jsx` and `AccountOrderDetailPage.jsx`.
-- Sandbox vs. production SSLCommerz environment variables are documented in `BERA-BACKEND/.env.example`.
-
----
-
-## 4. Admin Sidebar New-Order Badge
-
-- **Order Model (`BERA-BACKEND/src/modules/order/order.model.js`)**: Stores `isSeen` (default `false`), `seenAt`, and `seenBy` (shared state across all admins; seeded historical demo order defaults to `isSeen: true` in `scripts/seed-demo.js`).
-- **Rate-Limited Admin Endpoints**:
-  - `GET /api/admin/orders/unseen-count` (and `/api/v1/admin/orders/unseen-count`)
-  - `PATCH /api/admin/orders/:id/seen` (called ONLY when opening an order detail modal, never on list load)
-  - `PATCH /api/admin/orders/mark-all-seen`
-  - Proxied via Next.js authenticated BFF routes (`src/app/api/admin/orders/...`).
-- **Live UI (`useAdminUnseenOrders.js`, `AdminOrderBadgeWatcher.jsx`, `AdminSidebar.jsx`, `AdminOrdersPage.jsx`, `AdminSettingsPage.jsx`)**:
-  - Polls every `25s` when the tab is visible (pauses when `document.hidden`), refetches on window `focus`, and updates immediately after marking seen.
-  - Displays `"1"`, `"2"`, ..., `"99+"` badge on `"Orders"` in `AdminSidebar` (hidden at `0`) and updates browser tab title to `(<count>) BERA Admin` / `BERA Admin`.
-  - Shows a toast notification and optional Web Audio chime when unseen count increases (muteable via Admin Settings).
-  - Highlights unseen rows (`New` badge) and provides `"Mark all as seen"` in `AdminOrdersPage.jsx`.
-
----
-
-## 5. Bugs Found & Fixed During Final Payment & E2E Pass
-
-1. **Modal Focus Loss on Keystroke (`src/components/ui/modal.jsx`)** — Passing inline `onClose={() => ...}` re-ran `useEffect([open, onClose])` on each re-render and stole focus back into modal container. Fixed by storing `onClose` in `onCloseRef` and depending strictly on `[open]`.
-2. **Checkout Retry Channel Reset (`src/features/shop/checkout/CheckoutPage.jsx`)** — When `checkout` succeeded creating an order but gateway session init failed, `CheckoutPage` unmounted the payment modal and opened a fallback retry modal defaulted to `mobile_banking`, losing the selected `card` channel. Fixed by persisting `paymentMeta?.paymentChannel` in `retryPaymentState.channel` and passing `initialChannel` to both retry `<SSLCommerzPayModal>` instances.
-3. **Browser Tab Title Overwritten on Navigation (`src/app/admin/layout.jsx` & `AdminOrderBadgeWatcher.jsx`)** — `Dashboard` template formatting reset `document.title` when navigating between `/admin/*` pages. Fixed with `title: { absolute: "BERA Admin" }` and re-syncing `document.title` on `pathname` changes.
-4. **Strict E2E Selectors (`e2e/full-system.spec.mjs`)** — Tightened `getByText("bKash", { exact: true })`, `getByText("Nagad", { exact: true })`, and `getByPlaceholder("•••", { exact: true })` so placeholder substrings on the Card Number input no longer collided with CVC input in Playwright strict mode.
-5. **E2E Gateway Timeout Scope (`e2e/test-backend.cjs`)** — Scoped the simulated first-attempt SSLCommerz failure to `value_c === 'mobile_banking'` so Order 1 (`bKash`) exercises timeout + Retry while Order 2 (`card`) validates immediate Card gateway handoff cleanly.
-
----
-
-## 6. Next.js Build Route & Rendering Strategy (`next build`)
+## 4. Next.js Build Route & Rendering Strategy (`next build`)
 
 | Route Pattern | Type | Rendering Strategy |
 | --- | --- | --- |
@@ -132,24 +111,31 @@ Running 10 tests using 1 worker
 | `/`, `/products`, `/products/[slug]`, `/categories`, `/categories/[slug]`, `/blog`, `/blog/[slug]`, `/cart`, `/wishlist`, `/checkout`, `/orders`, `/orders/[id]`, `/track`, `/sitemap.xml` | Storefront / Public | `ƒ Dynamic` (server-rendered on demand) |
 | `/order/success`, `/order/failed`, `/order/cancelled` | Payment Result | `ƒ Dynamic` (verifies backend order status) |
 | `/account`, `/account/addresses`, `/account/orders`, `/account/orders/[id]`, `/account/profile`, `/account/returns`, `/account/settings`, `/account/transactions` | Customer Dashboard | `ƒ Dynamic` (authenticated CSR/SSR) |
-| `/admin`, `/admin/orders`, `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, `/admin/categories`, `/admin/brands`, `/admin/coupons`, `/admin/customers`, `/admin/inventory`, `/admin/reports`, `/admin/returns`, `/admin/settings`, `/admin/transactions`, `/dashboard/*` | Admin Console | `ƒ Dynamic` (RBAC-protected admin shell) |
+| `/admin`, `/admin/analytics`, `/admin/orders`, `/admin/products`, `/admin/products/new`, `/admin/products/[id]`, `/admin/categories`, `/admin/brands`, `/admin/coupons`, `/admin/customers`, `/admin/inventory`, `/admin/reports`, `/admin/returns`, `/admin/settings`, `/admin/transactions`, `/dashboard/*` | Admin Console | `ƒ Dynamic` (RBAC-protected admin shell) |
 | `/api/health`, `/api/auth/*`, `/api/backend/*`, `/api/admin/orders/unseen-count`, `/api/admin/orders/mark-all-seen`, `/api/admin/orders/[id]/seen` | Next.js API / BFF | `ƒ Dynamic` (server handlers / proxies) |
 
 ---
 
-## 7. Playwright Screenshots (`e2e-screenshots/`)
+## 5. Production Readiness & Cleanup Verification
 
-26 desktop and mobile screenshots captured cleanly during the passing E2E run:
+- All mock/hardcoded stats, testimonials, product seed arrays, and fake payment gateway popups remain removed from UI components; empty states render with clear actions when unconfigured or empty.
+- Demo seeding (`BERA-BACKEND/scripts/seed-demo.js`) refuses execution when `NODE_ENV=production` and leaves `manualPaymentMethods` empty/unconfigured by default.
+- Manual testing verification guide added at [MANUAL_TEST_CHECKLIST.md](file:///c:/Users/webne/OneDrive/Desktop/bera-fashion/MANUAL_TEST_CHECKLIST.md).
+
+---
+
+## 6. Playwright Screenshots (`e2e-screenshots/`)
+
+Captured cleanly across Desktop (`1280x800`) and Mobile (`390x844`) viewports during the passing E2E run:
 - `desktop-home.png`, `mobile-home.png`
 - `desktop-products.png`, `mobile-products.png`
 - `desktop-signin.png`, `mobile-signin.png`
 - `desktop-profile-light.png`, `mobile-profile-light.png`
 - `desktop-profile-dark.png`, `mobile-profile-dark.png`
-- `desktop-admin-overview.png`, `mobile-admin-overview.png`
-- `desktop-admin-categories.png`, `mobile-admin-categories.png`
-- `desktop-admin-products.png`, `mobile-admin-products.png`
 - `desktop-admin-product-new.png`, `mobile-admin-product-new.png`
 - `desktop-admin-product-edit.png`, `mobile-admin-product-edit.png`
-- `desktop-admin-order-status-modal.png`, `mobile-admin-order-status-modal.png`
-- `desktop-sslcommerz-popup.png`, `mobile-sslcommerz-popup.png`
-- `desktop-order-success.png`, `mobile-order-success.png`
+- `desktop-owner-pending-payment.png`, `mobile-owner-pending-payment.png`
+- `desktop-manual-pay-modal.png`, `mobile-manual-pay-modal.png`
+- `desktop-order-submitted-success.png`, `mobile-order-submitted-success.png`
+- `desktop-cod-collected.png`, `mobile-cod-collected.png`
+- `desktop-admin-analytics.png`

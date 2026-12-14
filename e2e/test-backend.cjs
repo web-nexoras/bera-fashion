@@ -15,9 +15,9 @@ process.env.CLOUDINARY_API_KEY = 'e2e-key';
 process.env.CLOUDINARY_API_SECRET = 'e2e-secret';
 process.env.SMTP_USER = 'e2e@example.test';
 process.env.SMTP_PASS = 'e2e-app-password';
-process.env.SSLCOMMERZ_STORE_ID = 'e2e-store';
-process.env.SSLCOMMERZ_STORE_PASS = 'e2e-pass';
-process.env.SSLCOMMERZ_IS_LIVE = 'false';
+process.env.PAYMENT_SSLCOMMERZ_ENABLED = 'false';
+process.env.JOBS_SECRET = 'e2e-jobs-secret';
+process.env.MANUAL_PAYMENT_WINDOW_HOURS = '24';
 process.env.SWAGGER_ENABLED = 'false';
 process.env.FRONTEND_URL = 'http://127.0.0.1:3055';
 process.env.REDIS_URL = '';
@@ -30,63 +30,21 @@ const nodemailer = require(path.join(backendRoot, 'node_modules/nodemailer'));
 const { MongoMemoryReplSet } = require(path.join(backendRoot, 'node_modules/mongodb-memory-server'));
 const cloudinaryConfig = require(path.join(backendRoot, 'src/config/cloudinary'));
 
-const sslSessions = new Map();
-const failedOrdersOnce = new Set();
+const sentEmails = [];
 const originalAxiosPost = axios.post.bind(axios);
-const originalAxiosGet = axios.get.bind(axios);
 
 axios.post = async (url, body, config) => {
-  if (typeof url === 'string' && url.includes('/gwprocess/')) {
-    const params = new URLSearchParams(String(body || ''));
-    const tranId = params.get('tran_id');
-    const totalAmount = params.get('total_amount');
-    const orderId = params.get('value_a');
-    // Fail the first mobile_banking init attempt per order to exercise the Checkout retry popup, then succeed on retry.
-    if (params.get('value_c') === 'mobile_banking' && orderId && !failedOrdersOnce.has(orderId)) {
-      failedOrdersOnce.add(orderId);
-      return { data: { status: 'FAILED', failedreason: 'Simulated gateway timeout' } };
-    }
-    sslSessions.set(tranId, {
-      tranId,
-      amount: totalAmount,
-      channel: params.get('value_c') || '',
-      label: params.get('value_d') || '',
-      successUrl: params.get('success_url'),
-      failUrl: params.get('fail_url'),
-      cancelUrl: params.get('cancel_url'),
+  if (typeof url === 'string' && url.includes('api.brevo.com')) {
+    sentEmails.push({
+      to: body?.to?.map((item) => item.email) || [],
+      subject: body?.subject || '',
+      html: body?.htmlContent || '',
+      text: body?.textContent || '',
+      createdAt: new Date().toISOString(),
     });
-    return {
-      data: {
-        status: 'SUCCESS',
-        sessionkey: `e2e-sess-${tranId}`,
-        GatewayPageURL: `http://127.0.0.1:5055/e2e-sslcommerz-gateway?tran_id=${encodeURIComponent(tranId)}`,
-      },
-    };
+    return { data: { messageId: `e2e-brevo-${sentEmails.length}` } };
   }
   return originalAxiosPost(url, body, config);
-};
-
-axios.get = async (url, config) => {
-  if (typeof url === 'string' && url.includes('/validator/api/validationserverAPI.php')) {
-    const valId = config?.params?.val_id || '';
-    const session = Array.from(sslSessions.values()).find((entry) => `VAL-${entry.tranId}` === valId);
-    if (!session) {
-      return { data: { status: 'FAILED' } };
-    }
-    return {
-      data: {
-        status: 'VALID',
-        tran_id: session.tranId,
-        val_id: valId,
-        amount: session.amount,
-        currency_type: 'BDT',
-        ...(session.channel === 'card'
-          ? { card_no: '411111******1111', card_brand: 'VISA' }
-          : { card_brand: session.label || 'bKash' }),
-      },
-    };
-  }
-  return originalAxiosGet(url, config);
 };
 
 // 1x1 maroon PNG bytes so uploaded images load cleanly in browser without external calls
@@ -122,15 +80,58 @@ cloudinaryConfig.cloudinary.uploader.destroy = async () => ({ result: 'ok' });
 
 nodemailer.createTransport = () => ({
   verify: async () => true,
-  sendMail: async () => ({ messageId: 'e2e-mock-mail' }),
+  sendMail: async (mail) => {
+    sentEmails.push({
+      to: Array.isArray(mail?.to) ? mail.to : [mail?.to],
+      subject: mail?.subject || '',
+      html: mail?.html || '',
+      text: mail?.text || '',
+      createdAt: new Date().toISOString(),
+    });
+    return { messageId: `e2e-mock-mail-${sentEmails.length}` };
+  },
 });
 
 const app = require(path.join(backendRoot, 'src/app'));
 const { seedDemoData } = require(path.join(backendRoot, 'scripts/seed-demo'));
+const User = require(path.join(backendRoot, 'src/modules/auth/auth.model'));
+const Category = require(path.join(backendRoot, 'src/modules/category/category.model'));
+const Brand = require(path.join(backendRoot, 'src/modules/brand/brand.model'));
+const Product = require(path.join(backendRoot, 'src/modules/product/product.model'));
+const ProductVariant = require(path.join(backendRoot, 'src/modules/variant/variant.model'));
+const Cart = require(path.join(backendRoot, 'src/modules/cart/cart.model'));
+const Order = require(path.join(backendRoot, 'src/modules/order/order.model'));
+const Settings = require(path.join(backendRoot, 'src/modules/admin/settings.model'));
+const PendingPaymentChange = require(path.join(backendRoot, 'src/modules/admin/pendingPaymentChange.model'));
+const settingsService = require(path.join(backendRoot, 'src/modules/admin/settings.service'));
+const emailService = require(path.join(backendRoot, 'src/services/email.service'));
 
-// Expose uploaded test assets directly on the isolated E2E backend before 404 fallback
+// Intercept high-level email sends directly too so tests never miss a link regardless of provider env.
+for (const fnName of [
+  'sendPaymentSettingConfirmEmail',
+  'sendPaymentSettingAlertEmail',
+  'sendPaymentSubmittedEmail',
+  'sendPaymentVerifiedEmail',
+  'sendPaymentPartialEmail',
+  'sendPaymentRejectedEmail',
+]) {
+  const orig = emailService[fnName];
+  if (typeof orig === 'function') {
+    emailService[fnName] = async (...args) => {
+      sentEmails.push({
+        type: fnName,
+        args: args.map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg))),
+        createdAt: new Date().toISOString(),
+      });
+      return orig(...args);
+    };
+  }
+}
+
 const express = require(path.join(backendRoot, 'node_modules/express'));
 const wrapperApp = express();
+wrapperApp.use(express.json());
+
 wrapperApp.get('/e2e-assets/:name', (req, res) => {
   const id = req.params.name.replace(/\.png$/i, '');
   const buf = assetBuffers.get(id) || SAMPLE_PNG;
@@ -138,38 +139,107 @@ wrapperApp.get('/e2e-assets/:name', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.send(buf);
 });
-wrapperApp.get('/e2e-sslcommerz-gateway', (req, res) => {
-  const tranId = String(req.query.tran_id || '');
-  const session = sslSessions.get(tranId);
-  if (!session) {
-    res.status(404).send('Unknown SSLCommerz test session');
+
+wrapperApp.get('/e2e-last-emails', (_req, res) => {
+  res.json({ success: true, data: sentEmails });
+});
+
+wrapperApp.post('/e2e-backdate-order', async (req, res) => {
+  const { orderId } = req.body || {};
+  if (!orderId) {
+    res.status(400).json({ success: false, message: 'orderId required' });
     return;
   }
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.send(`<!doctype html>
-    <html>
-      <body style="font-family:sans-serif;padding:24px;">
-        <h1>SSLCommerz Sandbox Simulator</h1>
-        <p>Transaction: ${tranId} · Amount: BDT ${session.amount}</p>
-        <form method="POST" action="${session.successUrl}">
-          <input type="hidden" name="tran_id" value="${tranId}" />
-          <input type="hidden" name="val_id" value="VAL-${tranId}" />
-          <input type="hidden" name="status" value="VALID" />
-          <button type="submit">Confirm Sandbox Payment</button>
-        </form>
-      </body>
-    </html>`);
+  await Order.updateOne(
+    { _id: orderId },
+    { $set: { paymentExpiresAt: new Date(Date.now() - 60 * 60 * 1000) } },
+  );
+  res.json({ success: true });
 });
+
+wrapperApp.post('/e2e-reset-payments', async (_req, res) => {
+  await Settings.findOneAndUpdate(
+    {},
+    {
+      $set: {
+        paymentSettingsLocked: false,
+        paymentSettingsLockReason: '',
+        codMaxPerPhonePerDay: 50,
+        codMaxPerIpPerDay: 50,
+        'manualPaymentMethods.bkash': { number: '', accountType: 'Personal', instructionsEn: '', instructionsBn: '', qrImageUrl: '', qrPublicId: '', enabled: false },
+        'manualPaymentMethods.nagad': { number: '', accountType: 'Personal', instructionsEn: '', instructionsBn: '', qrImageUrl: '', qrPublicId: '', enabled: false },
+        'manualPaymentMethods.rocket': { number: '', accountType: 'Personal', instructionsEn: '', instructionsBn: '', qrImageUrl: '', qrPublicId: '', enabled: false },
+      },
+    },
+  );
+  await PendingPaymentChange.deleteMany({});
+  await Cart.updateMany({}, { $set: { items: [], appliedCoupon: null } });
+  settingsService.invalidateSettingsCache();
+  res.json({ success: true });
+});
+
+wrapperApp.post('/e2e-restock-last-unit', async (_req, res) => {
+  await ProductVariant.updateOne({ sku: 'BERA-LAST-01-M' }, { $set: { stock: 1 } });
+  await Cart.updateMany({}, { $set: { items: [], appliedCoupon: null } });
+  res.json({ success: true });
+});
+
 wrapperApp.use(app);
 
 let replSet;
 let server;
+
+async function seedOwnerAndRaceCatalog() {
+  const ownerEmail = 'berademo.owner@gmail.com';
+  let owner = await User.findOne({ email: ownerEmail }).select('+password');
+  if (!owner) {
+    owner = new User({
+      name: 'Bera Atelier Owner',
+      email: ownerEmail,
+      phone: '01711000099',
+      bio: 'Store founder with payment setting authority.',
+      role: 'owner',
+      isEmailVerified: true,
+    });
+    owner.password = 'Owner@123456';
+    await owner.save();
+  }
+
+  const category = await Category.findOne({ isDeleted: false });
+  const brand = await Brand.findOne({ isDeleted: false });
+  if (category && !(await Product.findOne({ slug: 'last-unit-cashmere-cardigan' }))) {
+    const prod = await Product.create({
+      name: 'Last-Unit Cashmere Cardigan',
+      slug: 'last-unit-cashmere-cardigan',
+      sku: 'BERA-LAST-01',
+      description: 'Limited single-piece winter cashmere cardigan for concurrency verification.',
+      category: category._id,
+      brand: brand?._id || null,
+      basePrice: 1850,
+      status: 'active',
+      isActive: true,
+      images: [{ url: 'http://127.0.0.1:5055/e2e-assets/last-unit.png', publicId: 'e2e/last-unit', alt: 'Last-Unit Cashmere Cardigan', isMain: true }],
+    });
+    await ProductVariant.create({
+      product: prod._id,
+      sku: 'BERA-LAST-01-M',
+      size: 'M',
+      color: 'Maroon',
+      price: 1850,
+      regularPrice: 1850,
+      stock: 1,
+      lowStockThreshold: 1,
+      isActive: true,
+    });
+  }
+}
 
 async function start() {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(replSet.getUri(), { dbName: 'bera-e2e' });
   await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
   await seedDemoData();
+  await seedOwnerAndRaceCatalog();
 
   server = wrapperApp.listen(5055, '127.0.0.1', () => {
     console.log('[E2E-BACKEND] Ready on http://127.0.0.1:5055');

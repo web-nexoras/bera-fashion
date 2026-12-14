@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, invalidateBackendCache, resolvedBackendUrl } from "@/lib/api/config";
 import { toEnvelope } from "@/lib/api/server";
-import { decodeSession, encodeSession } from "@/lib/api/session";
+import { decodeSession, encodeSession, isStaffOrAdmin } from "@/lib/api/session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 async function forward(request, context) {
@@ -34,18 +34,20 @@ async function forward(request, context) {
     const token = session?.accessToken;
     const sessionId = cookieStore.get(SESSION_ID_COOKIE)?.value ?? crypto.randomUUID();
     const apiPathname = pathname.split("?")[0];
-    const requiresAccount = /^(users\/|orders\/(?!track(?:\/|$))|returns(?:\/|$)|wishlist(?:\/|$)|payments\/(my-transactions|initiate)|auth\/change-password)/.test(apiPathname);
-    const adminRead = /^(admin\/|users\/admin\/|orders\/admin\/|payments\/admin\/|returns\/admin\/|inventory(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$)|settings(?:\/|$))/.test(apiPathname);
+    const isPaymentTokenAction = /^admin\/payment-settings\/(confirm|revoke)$/.test(apiPathname);
+    const requiresAccount = /^(users\/|orders\/(?!track(?:\/|$))|returns(?:\/|$)|wishlist(?:\/|$)|payments\/(my-transactions|initiate|manual)|auth\/(change-password|2fa))/.test(apiPathname);
+    const adminRead = !isPaymentTokenAction && /^(admin\/|analytics\/admin\/|users\/admin\/|orders\/admin\/|payments\/admin\/|returns\/admin\/|inventory(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$)|settings(?:\/|$))/.test(apiPathname);
     const adminMutation = method !== "GET" && /^(inventory(?:\/|$)|products(?:\/|$)|brands(?:\/|$)|categories(?:\/|$)|shipping(?:\/|$)|settings(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$))/.test(apiPathname);
     const requiresAdmin = adminRead || adminMutation;
     if (requiresAccount && (!session || session.user?.isBlocked)) {
         return NextResponse.json({ success: false, message: "Please sign in to continue.", data: null }, { status: 401 });
     }
-    if (requiresAdmin && (session?.user?.role !== "admin" || session.user?.isBlocked)) {
+    if (requiresAdmin && (!isStaffOrAdmin(session?.user) || session?.user?.isBlocked)) {
         return NextResponse.json({ success: false, message: "Administrator access required.", data: null }, { status: 403 });
     }
     let envelope;
     let refreshedSession = null;
+    const visitorId = request.headers.get("x-visitor-id") || "";
     const sendToBackend = async (bearerToken) => {
         const targetUrl = await resolvedBackendUrl(pathname);
         const response = await fetch(targetUrl, {
@@ -53,6 +55,7 @@ async function forward(request, context) {
             headers: {
                 ...(!multipartBody ? { "Content-Type": "application/json" } : {}),
                 ...(bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {}),
+                ...(visitorId ? { "X-Visitor-Id": visitorId } : {}),
                 "X-Session-Id": sessionId,
                 "X-Frontend-Origin": request.headers.get("origin") || request.nextUrl.origin,
             },

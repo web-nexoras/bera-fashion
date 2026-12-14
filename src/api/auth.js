@@ -1,10 +1,18 @@
 import api from "@/api/client.js";
+import { getVisitorId } from "@/lib/analytics";
 
 const AUTH_BASE = "/api/auth";
 const authData = (request) => request.then((response) => response.data);
 
-export const signin = (payload) =>
-  authData(api.post("/login", payload, { baseURL: AUTH_BASE }));
+export const signin = (payload) => {
+  const visitorId = getVisitorId();
+  return authData(
+    api.post("/login", payload, {
+      baseURL: AUTH_BASE,
+      headers: visitorId ? { "X-Visitor-Id": visitorId } : undefined,
+    }),
+  );
+};
 
 export const signup = (payload) =>
   authData(api.post("/register", payload, { baseURL: AUTH_BASE }));

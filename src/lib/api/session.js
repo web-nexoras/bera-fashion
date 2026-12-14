@@ -45,6 +45,12 @@ export async function getSessionId() {
     const cookieStore = await cookies();
     return cookieStore.get(SESSION_ID_COOKIE)?.value;
 }
+export function isOwner(user) {
+    return user?.role === "owner";
+}
 export function isAdmin(user) {
-    return user?.role === "admin";
+    return user?.role === "admin" || user?.role === "owner";
+}
+export function isStaffOrAdmin(user) {
+    return user?.role === "staff" || user?.role === "admin" || user?.role === "owner";
 }
