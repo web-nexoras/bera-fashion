@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { AlertTriangle, Archive, ArchiveRestore, CheckCircle2, ShieldAlert, Trash2, XCircle } from "lucide-react";
 import { adminArchiveOrder, adminRestoreOrder, adminVerifyOrderPayment, ownerDeleteOrder } from "@/api/orders.js";
 import { entityName } from "@/features/admin-dashboard/api/adminQuery";
+import { UNSEEN_COUNT_QUERY_KEY } from "@/features/admin-dashboard/hooks/useAdminUnseenOrders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -39,6 +40,7 @@ export function AdminOrderDetailModal({ detail, setDetail, userRole, onRefresh }
 
   const invalidateAll = async () => {
     await Promise.all([
+      queryClient.invalidateQueries({ queryKey: UNSEEN_COUNT_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: ["admin", "orders"] }),
       queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] }),
     ]);

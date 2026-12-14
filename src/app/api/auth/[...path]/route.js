@@ -67,11 +67,46 @@ export async function GET(request, context) {
   if (pathname === "session") {
     const cookieStore = await cookies();
     const session = decodeSession(cookieStore.get(AUTH_COOKIE)?.value);
-    return NextResponse.json(
-      session
-        ? { success: true, data: publicSession(session) }
-        : { success: true, data: { user: null, isAuthenticated: false } },
-    );
+    if (!session) {
+      return NextResponse.json({ success: true, data: { user: null, isAuthenticated: false } });
+    }
+    try {
+      const targetUrl = await resolvedBackendUrl("users/profile");
+      const profileRes = await fetch(targetUrl, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+        signal: AbortSignal.timeout(API_TIMEOUT_MS),
+        cache: "no-store",
+      });
+      const profileEnv = await toEnvelope(profileRes);
+      const freshUser = profileEnv?.data?.user || profileEnv?.data;
+      if (profileEnv.success && freshUser?._id) {
+        if (freshUser.isBlocked) {
+          const blockedRes = NextResponse.json({ success: true, data: { user: null, isAuthenticated: false } });
+          blockedRes.cookies.delete(AUTH_COOKIE);
+          return blockedRes;
+        }
+        const nextSession = {
+          ...session,
+          user: { ...session.user, ...freshUser },
+        };
+        const res = NextResponse.json({ success: true, data: publicSession(nextSession) });
+        if (
+          nextSession.user.role !== session.user?.role ||
+          nextSession.user.name !== session.user?.name ||
+          nextSession.user.avatar !== session.user?.avatar
+        ) {
+          res.cookies.set(AUTH_COOKIE, encodeSession(nextSession), {
+            ...cookieOptions,
+            secure: isSecureRequest(request),
+          });
+        }
+        return res;
+      }
+    } catch {
+      // Fall back to verified signed cookie when backend is briefly unreachable.
+    }
+    return NextResponse.json({ success: true, data: publicSession(session) });
   }
 
   if (pathname === "oauth/providers") {

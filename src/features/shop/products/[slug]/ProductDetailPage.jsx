@@ -7,6 +7,7 @@ import { ProductDetail } from "@/components/store/product-detail";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getProductBySlug, getRelatedProducts } from "@/api/products";
 import { SITE } from "@/lib/constants";
+import { getDefaultReviewCount } from "@/lib/colors";
 import { mainImage, productPrice } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export default async function ProductDetailPage({ params, }) {
@@ -41,15 +42,11 @@ export default async function ProductDetailPage({ params, }) {
             price: productPrice(product),
             availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
         },
-        ...(Number(product.reviewCount ?? 0) > 0
-            ? {
-                aggregateRating: {
-                    "@type": "AggregateRating",
-                    ratingValue: Number(product.averageRating ?? 5).toFixed(1),
-                    reviewCount: product.reviewCount,
-                },
-            }
-            : {}),
+        aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: (Number(product.averageRating) > 0 ? Number(product.averageRating) : 5).toFixed(1),
+            reviewCount: getDefaultReviewCount(product),
+        },
     };
     return (<div className="container-x py-8 sm:py-12">
       <JsonLd data={productJsonLd} />

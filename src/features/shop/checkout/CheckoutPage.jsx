@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
-import { AlertCircle, ArrowLeft, Lock, MapPin, Plus, RotateCcw, ShieldCheck, Smartphone, TicketPercent, Truck, Wallet } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, Lock, MapPin, Plus, RotateCcw, ShieldCheck, Smartphone, TicketPercent, Truck, Wallet } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { OrderSummary } from "@/components/store/order-summary";
@@ -67,6 +67,7 @@ export default function CheckoutPage() {
   const [couponBusy, setCouponBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmValues, setConfirmValues] = useState(null);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("cod");
   const [redirectingToOrder, setRedirectingToOrder] = useState(false);
 
   const {
@@ -364,7 +365,22 @@ export default function CheckoutPage() {
     );
   }
 
-  const enabledManualNames = (paymentConfigQuery.data?.manualMethods || []).map((m) => m.name);
+  const enabledManualMethods = Array.isArray(paymentConfigQuery.data?.manualMethods)
+    ? paymentConfigQuery.data.manualMethods
+    : [];
+  const codEnabled = paymentConfigQuery.data?.codEnabled !== false;
+  const activePaymentChoice =
+    selectedPaymentMethod === "cod" && codEnabled
+      ? "cod"
+      : enabledManualMethods.some((m) => m.id === selectedPaymentMethod)
+        ? selectedPaymentMethod
+        : enabledManualMethods[0]?.id || (codEnabled ? "cod" : "");
+
+  const METHOD_BRAND_STYLES = {
+    bkash: { badgeBg: "bg-[#E2136E] text-white", short: "bK" },
+    nagad: { badgeBg: "bg-[#F7941D] text-white", short: "NG" },
+    rocket: { badgeBg: "bg-[#8C3494] text-white", short: "RK" },
+  };
 
   return (
     <div className="container-x py-10 sm:py-14">
@@ -540,31 +556,92 @@ export default function CheckoutPage() {
           </Card>
 
           <Card className="overflow-hidden">
-            <StepHeader step={2} title="Active payment options" description="Choose your payment method inside the secure confirmation popup." />
-            <CardBody className="grid gap-3 sm:grid-cols-2">
-              {paymentConfigQuery.data?.codEnabled !== false && (
-                <div className="flex items-start gap-3 rounded-xl border border-ink-200 bg-white p-4">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[#800000]">
-                    <Wallet className="size-5" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold text-ink-900">Cash on Delivery</p>
-                    <p className="mt-1 text-xs text-ink-500">Pay cash when your parcel arrives.</p>
+            <StepHeader step={2} title="Select payment method" description="Pick Cash on Delivery or a Mobile Banking wallet, then confirm via Pay now." />
+            <CardBody>
+              <div role="radiogroup" aria-label="Checkout payment method" className="grid gap-3 sm:grid-cols-2">
+                {codEnabled && (
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={activePaymentChoice === "cod"}
+                    onClick={() => setSelectedPaymentMethod("cod")}
+                    className={cn(
+                      "flex items-start justify-between gap-3 rounded-xl border p-4 text-left transition-all",
+                      activePaymentChoice === "cod"
+                        ? "border-[#800000] bg-brand-50/70 ring-2 ring-[#800000]/20"
+                        : "border-ink-200 bg-white hover:border-[#800000]/50",
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[#800000]">
+                        <Wallet className="size-5" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-ink-900">Cash on Delivery</p>
+                        <p className="mt-1 text-xs text-ink-500">Pay cash when your parcel arrives.</p>
+                      </div>
+                    </div>
+                    {activePaymentChoice === "cod" && (
+                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#800000] text-white">
+                        <Check className="size-3" />
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                {enabledManualMethods.map((method) => {
+                  const active = activePaymentChoice === method.id;
+                  const brand = METHOD_BRAND_STYLES[method.id] || {
+                    badgeBg: "bg-[#800000] text-white",
+                    short: method.name.slice(0, 2).toUpperCase(),
+                  };
+                  return (
+                    <button
+                      key={method.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setSelectedPaymentMethod(method.id)}
+                      className={cn(
+                        "flex items-start justify-between gap-3 rounded-xl border p-4 text-left transition-all",
+                        active
+                          ? "border-[#800000] bg-brand-50/70 ring-2 ring-[#800000]/20"
+                          : "border-ink-200 bg-white hover:border-[#800000]/50",
+                      )}
+                    >
+                      <div className="flex items-start gap-3">
+                        <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold shadow-xs", brand.badgeBg)}>
+                          {brand.short}
+                        </span>
+                        <div>
+                          <p className="text-sm font-bold text-ink-900">{method.name}</p>
+                          <p className="mt-1 text-xs text-ink-500">
+                            {method.accountType || "Personal"} · Send Money / QR (TrxID)
+                          </p>
+                        </div>
+                      </div>
+                      {active && (
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#800000] text-white">
+                          <Check className="size-3" />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {enabledManualMethods.length === 0 && (
+                  <div className="flex items-start gap-3 rounded-xl border border-dashed border-ink-200 bg-ink-50/50 p-4">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[#800000]">
+                      <Smartphone className="size-5" />
+                    </span>
+                    <div>
+                      <p className="text-sm font-bold text-ink-900">Mobile Banking (TrxID)</p>
+                      <p className="mt-1 text-xs text-ink-500">
+                        Enable bKash, Nagad or Rocket in Admin Settings → Payments to accept wallet transfers.
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
-              <div className="flex items-start gap-3 rounded-xl border border-ink-200 bg-white p-4">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[#800000]">
-                  <Smartphone className="size-5" />
-                </span>
-                <div>
-                  <p className="text-sm font-bold text-ink-900">Mobile Banking (TrxID)</p>
-                  <p className="mt-1 text-xs text-ink-500">
-                    {enabledManualNames.length > 0
-                      ? `Available: ${enabledManualNames.join(", ")}`
-                      : "Configured mobile banking channels appear in the payment popup."}
-                  </p>
-                </div>
+                )}
               </div>
             </CardBody>
           </Card>
@@ -641,6 +718,7 @@ export default function CheckoutPage() {
 
       <ManualPayModal
         open={Boolean(confirmValues)}
+        initialMethod={activePaymentChoice}
         checkoutSummary={
           confirmValues
             ? {

@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity";
 import { useWishlist } from "@/features/wishlist/context/WishlistContext.jsx";
+import { getDefaultReviewCount, resolveColorHex } from "@/lib/colors";
 import { cn, discountPercent, formatBDT, mainImage, productPrice, safeImageSrc } from "@/lib/utils";
 export function ProductDetail({ product }) {
     const router = useRouter();
@@ -24,22 +25,20 @@ export function ProductDetail({ product }) {
     const firstInStockVariant = activeAllVariants.find((variant) => Number(variant.stock ?? 0) > 0) ?? activeAllVariants[0];
     const rawRating = Number(product.averageRating ?? 0);
     const averageRating = rawRating > 0 ? rawRating : 5;
-    const reviewCount = Number(product.totalReviews ?? product.reviewCount ?? 0);
+    const reviewCount = getDefaultReviewCount(product);
     const images = product.images?.length
         ? product.images
         : [{ url: mainImage(product.images), alt: product.name, isMain: true }];
     const colorOptions = Array.from(activeAllVariants
         .reduce((map, variant) => {
-        const name = variant.color ?? "Default";
+        const name = variant.color || "Default";
         if (!map.has(name))
-            map.set(name, { name, code: variant.colorCode ?? "#8c2d4c" });
+            map.set(name, { name, code: resolveColorHex(name, variant.colorCode) });
         return map;
     }, new Map())
         .values());
     const [activeImage, setActiveImage] = useState(0);
-    const [selectedColor, setSelectedColor] = useState(firstInStockVariant?.color ?? colorOptions[0]?.name ?? "Default");
-    const selectedColorCode = colorOptions.find((color) => color.name === selectedColor)?.code ?? "#8c2d4c";
-    const colorWashOpacity = selectedColor.toLowerCase() === "ivory" ? 0.22 : 0.3;
+    const [selectedColor, setSelectedColor] = useState(firstInStockVariant?.color || colorOptions[0]?.name || "Default");
     const availableVariants = activeAllVariants.filter((variant) => (variant.color ?? "Default") === selectedColor);
     const sizeOptions = Array.from(new Set(availableVariants.map((variant) => variant.size ?? "One Size")));
     const initialSize = (availableVariants.find((variant) => Number(variant.stock ?? 0) > 0) ?? availableVariants[0])?.size ?? sizeOptions[0] ?? "";
@@ -151,7 +150,6 @@ export function ProductDetail({ product }) {
       <div className="animate-fade-up">
         <div className="surface relative aspect-4/5 overflow-hidden p-0">
           <Image src={safeImageSrc(images[activeImage]?.url ?? mainImage(product.images))} alt={`${product.name} in ${selectedColor}${images[activeImage]?.alt ? ` — ${images[activeImage].alt}` : ""}`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className={cn("object-cover", stock === 0 && "opacity-75 grayscale-[20%]")}/>
-          <div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-color" style={{ backgroundColor: selectedColorCode, opacity: colorWashOpacity }}/>
           {stock === 0 && (
             <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-ink-950/35 backdrop-blur-[1.5px]">
               <span
@@ -199,7 +197,7 @@ export function ProductDetail({ product }) {
                 ? "fill-gold-500 text-gold-500"
                 : "text-ink-200")}/>))}
             <span className="ml-1.5 text-sm font-bold text-ink-800">{averageRating.toFixed(1)}</span>
-            {reviewCount > 0 && <span className="text-xs text-ink-400">({reviewCount} reviews)</span>}
+            <span className="text-xs text-ink-400">({reviewCount} reviews)</span>
           </div>
           <span className="h-4 w-px bg-ink-200"/>
           <span className="text-xs text-ink-500">{product.totalSold ?? 0} sold</span>

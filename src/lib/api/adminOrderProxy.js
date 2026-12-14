@@ -29,7 +29,6 @@ export async function forwardAdminOrderBadgeRequest(request, method, backendSubP
     const res = await fetch(targetUrl, {
       method,
       headers: {
-        "Content-Type": "application/json",
         Authorization: `Bearer ${bearerToken}`,
       },
       signal: AbortSignal.timeout(API_TIMEOUT_MS),

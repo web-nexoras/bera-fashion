@@ -62,15 +62,16 @@ export default function AdminOrdersPage() {
     } catch {
       // Keep summary detail if full fetch fails momentarily.
     }
-    if (order && order.isSeen === false) {
+    if (order && !order.isSeen) {
       try {
         const res = await markOrderSeenRequest(order._id);
         queryClient.setQueryData(UNSEEN_COUNT_QUERY_KEY, Number(res?.unseenCount ?? Math.max(0, unseenCount - 1)));
         setDetail((prev) => (prev && prev._id === order._id ? { ...prev, isSeen: true, seenAt: res?.order?.seenAt } : prev));
-        void queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
       } catch {
-        // Keep modal usable.
+        // Backend GET orders/admin/:id also marks unseen orders seen; refetch count below.
       }
+      void queryClient.invalidateQueries({ queryKey: UNSEEN_COUNT_QUERY_KEY });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
     }
   };
 
@@ -110,6 +111,14 @@ export default function AdminOrdersPage() {
     setStatusTarget(order);
     setNextStatus(allowed[0] ?? order.orderStatus);
     setStatusNote("");
+    if (order && !order.isSeen) {
+      void markOrderSeenRequest(order._id)
+        .then((res) => {
+          queryClient.setQueryData(UNSEEN_COUNT_QUERY_KEY, Number(res?.unseenCount ?? Math.max(0, unseenCount - 1)));
+          void queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+        })
+        .catch(() => {});
+    }
   };
 
   const onUpdateStatus = () => {
@@ -131,6 +140,7 @@ export default function AdminOrdersPage() {
       {
         onSuccess: () => {
           toast.success(`Order ${statusTarget.orderNumber} moved to ${ORDER_STATUS_LABELS[nextStatus] || titleCase(nextStatus)}.`);
+          void queryClient.invalidateQueries({ queryKey: UNSEEN_COUNT_QUERY_KEY });
           void queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
           void queryClient.invalidateQueries({ queryKey: ["admin", "dashboard"] });
           setStatusTarget(null);

@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { NumberInput, toOptionalNumber, toRequiredNumber } from "@/components/ui/number-input";
+import { resolveColorHex } from "@/lib/colors";
 import { formatBDT, safeImageSrc } from "@/lib/utils";
 import { parseApiFieldErrors } from "../api/adminQuery";
 
@@ -33,6 +34,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
   const [variantForm, setVariantForm] = useState({
     size: "",
     color: "",
+    colorCode: "",
     sku: "",
     price: "",
     regularPrice: "",
@@ -219,10 +221,15 @@ export function ProductMediaVariants({ product, onUpdated }) {
     setSavingVariant(true);
     setVariantErrors({});
     try {
+      const cleanColor = variantForm.color.trim();
+      const resolvedHex = cleanColor
+        ? resolveColorHex(cleanColor, variantForm.colorCode)
+        : "";
       const variantPayload = {
         sku,
         size: variantForm.size.trim(),
-        color: variantForm.color.trim(),
+        color: cleanColor,
+        ...(resolvedHex ? { colorCode: resolvedHex } : {}),
         price,
         regularPrice: regularPrice ?? price,
         stock,
@@ -241,6 +248,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
       setVariantForm({
         size: "",
         color: "",
+        colorCode: "",
         sku: "",
         price: "",
         regularPrice: "",
@@ -428,7 +436,16 @@ export function ProductMediaVariants({ product, onUpdated }) {
                       {item.sku}
                     </td>
                     <td className="px-3 py-2.5 text-ink-600 dark:text-ink-300">
-                      {[item.size, item.color].filter(Boolean).join(" • ") || "Default"}
+                      <span className="inline-flex items-center gap-2">
+                        {item.color && (
+                          <span
+                            aria-hidden
+                            className="size-3.5 shrink-0 rounded-full border border-ink-200 shadow-xs"
+                            style={{ backgroundColor: resolveColorHex(item.color, item.colorCode) }}
+                          />
+                        )}
+                        <span>{[item.size, item.color].filter(Boolean).join(" • ") || "Default"}</span>
+                      </span>
                     </td>
                     <td className="px-3 py-2.5 font-semibold text-ink-900 dark:text-white">
                       {formatBDT(item.price)}
@@ -474,12 +491,22 @@ export function ProductMediaVariants({ product, onUpdated }) {
             />
           </Field>
           <Field label="Color" error={variantErrors.color}>
-            <Input
-              name="variantColor"
-              value={variantForm.color}
-              onChange={(e) => setVarField("color", e.target.value)}
-              placeholder="Maroon"
-            />
+            <div className="flex items-center gap-2">
+              <Input
+                name="variantColor"
+                value={variantForm.color}
+                onChange={(e) => setVarField("color", e.target.value)}
+                placeholder="e.g. Navy Blue"
+              />
+              <input
+                type="color"
+                aria-label="Color swatch"
+                title="Pick custom swatch color"
+                value={resolveColorHex(variantForm.color, variantForm.colorCode)}
+                onChange={(e) => setVarField("colorCode", e.target.value)}
+                className="h-10 w-11 shrink-0 cursor-pointer rounded-xl border border-ink-200 bg-white p-1"
+              />
+            </div>
           </Field>
           <Field label="Selling price (৳)" required error={variantErrors.price}>
             <NumberInput
