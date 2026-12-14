@@ -11,6 +11,12 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { NumberInput, formatInitialNumberValue, toRequiredNumber } from "@/components/ui/number-input";
 import { PageHeading } from "@/components/ui/section-heading";
 import { sanitizePhoneInput } from "@/lib/validation";
+const DEFAULT_MOBILE_PROVIDERS = [
+    { id: "bkash", name: "bKash", gatewayCode: "bkash", tagline: "Instant wallet payment", enabled: true },
+    { id: "nagad", name: "Nagad", gatewayCode: "nagad", tagline: "Quick digital wallet", enabled: true },
+    { id: "rocket", name: "Rocket", gatewayCode: "rocket", tagline: "DBBL mobile banking", enabled: true },
+    { id: "upay", name: "Upay", gatewayCode: "upay", tagline: "UCB mobile wallet", enabled: true },
+];
 const emptySettings = {
     storeName: "",
     storeLogo: "",
@@ -22,6 +28,8 @@ const emptySettings = {
     deliveryChargeOutsideDhaka: "",
     sslcommerzEnabled: true,
     codEnabled: true,
+    mobileBankingProviders: DEFAULT_MOBILE_PROVIDERS,
+    newOrderSoundEnabled: true,
     maintenanceMode: false,
 };
 export default function AdminSettingsPage() {
@@ -45,10 +53,22 @@ export default function AdminSettingsPage() {
             deliveryChargeOutsideDhaka: formatInitialNumberValue(data.deliveryChargeOutsideDhaka),
             sslcommerzEnabled: data.sslcommerzEnabled ?? true,
             codEnabled: data.codEnabled ?? true,
+            mobileBankingProviders: Array.isArray(data.mobileBankingProviders) && data.mobileBankingProviders.length > 0
+                ? data.mobileBankingProviders
+                : DEFAULT_MOBILE_PROVIDERS,
+            newOrderSoundEnabled: data.newOrderSoundEnabled ?? true,
             maintenanceMode: Boolean(data.maintenanceMode),
         });
     }
     const set = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+    const toggleMobileProvider = (providerId, enabled) => {
+        setForm((current) => ({
+            ...current,
+            mobileBankingProviders: (current.mobileBankingProviders || []).map((provider) =>
+                provider.id === providerId ? { ...provider, enabled } : provider
+            ),
+        }));
+    };
     const save = (event) => {
         event.preventDefault();
         if (!form.storeName.trim()) {
@@ -72,6 +92,14 @@ export default function AdminSettingsPage() {
             deliveryChargeOutsideDhaka: outsideCharge,
             sslcommerzEnabled: Boolean(form.sslcommerzEnabled),
             codEnabled: Boolean(form.codEnabled),
+            mobileBankingProviders: (form.mobileBankingProviders || []).map((p) => ({
+                id: p.id,
+                name: p.name,
+                gatewayCode: p.gatewayCode,
+                tagline: p.tagline ?? "",
+                enabled: Boolean(p.enabled),
+            })),
+            newOrderSoundEnabled: Boolean(form.newOrderSoundEnabled),
             maintenanceMode: Boolean(form.maintenanceMode),
         };
         saveSettings.mutate({ path: "admin/settings", method: "PUT", body }, {
@@ -141,6 +169,32 @@ export default function AdminSettingsPage() {
                 <span className="mt-0.5 block text-xs text-ink-500">Allow cards, bKash, Nagad and mobile banking via SSLCommerz.</span>
               </span>
               <input type="checkbox" checked={form.sslcommerzEnabled} onChange={(event) => set("sslcommerzEnabled", event.target.checked)} className="size-4 accent-brand-700"/>
+            </label>
+            <div className="space-y-3 rounded-xl border border-ink-200 p-4 md:col-span-3">
+              <div>
+                <p className="text-sm font-semibold text-ink-800">Mobile banking wallets</p>
+                <p className="mt-0.5 text-xs text-ink-500">Enable or disable mobile banking providers shown inside the checkout payment popup.</p>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {(form.mobileBankingProviders || []).map((provider) => (
+                  <label key={provider.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-ink-100 bg-ink-50/60 px-3.5 py-2.5 text-xs font-semibold text-ink-800 hover:border-brand-300">
+                    <span>{provider.name}</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(provider.enabled)}
+                      onChange={(event) => toggleMobileProvider(provider.id, event.target.checked)}
+                      className="size-4 accent-[#800000]"
+                    />
+                  </label>
+                ))}
+              </div>
+            </div>
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 transition-colors hover:border-brand-300 md:col-span-3">
+              <span>
+                <span className="block text-sm font-semibold text-ink-800">New order notification sound</span>
+                <span className="mt-0.5 block text-xs text-ink-500">Play a gentle alert chime in the admin console when new orders arrive.</span>
+              </span>
+              <input type="checkbox" checked={form.newOrderSoundEnabled} onChange={(event) => set("newOrderSoundEnabled", event.target.checked)} className="size-4 accent-[#800000]"/>
             </label>
           </CardBody>
         </Card>

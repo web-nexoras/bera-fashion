@@ -13,6 +13,12 @@ import { ThemeProvider } from "@/components/shared/theme-provider";
 import { ProfileMenu } from "@/components/shared/profile-menu";
 import { ProductForm } from "@/features/admin-dashboard/components/ProductForm";
 import { SSLCommerzPayModal } from "@/components/store/sslcommerz-pay-modal";
+import {
+  detectCardBrand,
+  formatCardNumber,
+  luhnCheck,
+  validateExpiry,
+} from "@/lib/cardValidation";
 import * as ordersApi from "@/api/orders.js";
 
 const mockLogout = vi.fn().mockResolvedValue(undefined);
@@ -150,17 +156,43 @@ describe("ProductForm", () => {
   });
 });
 
-describe("SSLCommerzPayModal", () => {
-  it("renders payment popup details, surfaces errors, and shows gateway redirect link", async () => {
+describe("SSLCommerzPayModal & cardValidation", () => {
+  it("validates Luhn checksum, card brand detection, spacing, and expiry cleanly", () => {
+    expect(formatCardNumber("4111111111111111")).toBe("4111 1111 1111 1111");
+    expect(detectCardBrand("4111").id).toBe("visa");
+    expect(detectCardBrand("5500").id).toBe("mastercard");
+    expect(detectCardBrand("3782").id).toBe("amex");
+    expect(luhnCheck("4111111111111111")).toBe(true);
+    expect(luhnCheck("4111111111111112")).toBe(false);
+    expect(validateExpiry("01/20", new Date("2026-12-14"))).toMatch(/expired/i);
+    expect(validateExpiry("12/29", new Date("2026-12-14"))).toBeNull();
+  });
+
+  it("loads mobile wallets from backend config, validates card preview without transmitting raw card values, and renders gateway redirect", async () => {
     const user = userEvent.setup();
     const order = {
       _id: "65f000000000000000000999",
       orderNumber: "BF-2026-0999",
       items: [{ name: "Cashmere Sweater", quantity: 1 }],
-      pricing: { total: 2450 },
+      pricing: { subtotal: 2450, shippingCharge: 0, discountAmount: 0, total: 2450 },
     };
 
-    const spy = vi
+    const configSpy = vi.spyOn(ordersApi, "getPaymentConfig").mockResolvedValue({
+      success: true,
+      data: {
+        gateway: "sslcommerz",
+        sandboxMode: true,
+        codEnabled: true,
+        sslcommerzEnabled: true,
+        mobileBankingProviders: [
+          { id: "bkash", name: "bKash", gatewayCode: "bkash", tagline: "Instant wallet", enabled: true },
+          { id: "nagad", name: "Nagad", gatewayCode: "nagad", tagline: "Quick wallet", enabled: false },
+          { id: "rocket", name: "Rocket", gatewayCode: "rocket", tagline: "DBBL wallet", enabled: true },
+        ],
+      },
+    });
+
+    const initSpy = vi
       .spyOn(ordersApi, "initiateOrderPayment")
       .mockResolvedValueOnce({ success: false, message: "Gateway busy" })
       .mockResolvedValueOnce({
@@ -177,22 +209,51 @@ describe("SSLCommerzPayModal", () => {
       />
     );
 
-    expect(screen.getByText("Complete SSLCommerz Payment")).toBeInTheDocument();
+    expect(screen.getByText("Secure Payment")).toBeInTheDocument();
     expect(screen.getByText("BF-2026-0999")).toBeInTheDocument();
-    expect(screen.getByText("bKash")).toBeInTheDocument();
+    expect(await screen.findByText("bKash")).toBeInTheDocument();
+    // Nagad was disabled in backend config so it must not appear
+    expect(screen.queryByText("Nagad")).not.toBeInTheDocument();
     expect(screen.getByText("Initial timeout")).toBeInTheDocument();
 
-    const retryBtn = screen.getByRole("button", { name: /retry sslcommerz/i });
-    await user.click(retryBtn);
+    // First attempt with Mobile Banking -> error banner updates cleanly
+    const retryMobileBtn = screen.getByRole("button", { name: /retry bkash/i });
+    await user.click(retryMobileBtn);
     expect(await screen.findByText("Gateway busy")).toBeInTheDocument();
 
-    const retryAgainBtn = screen.getByRole("button", { name: /retry sslcommerz/i });
-    await user.click(retryAgainBtn);
+    // Switch to Card tab -> verify inline Luhn error, then valid Visa handoff with zero raw card sent
+    await user.click(screen.getByRole("radio", { name: /card/i }));
+    await user.type(screen.getByPlaceholderText(/4532/i), "4111111111111112");
+    await user.type(screen.getByPlaceholderText(/AYESHA RAHMAN/i), "Ayesha Siddiqua");
+    await user.type(screen.getByPlaceholderText("MM/YY"), "12/29");
+    await user.type(screen.getByPlaceholderText("•••"), "123");
+
+    await user.click(screen.getByRole("button", { name: /retry card payment/i }));
+    expect(await screen.findByText(/Enter a valid card number/i)).toBeInTheDocument();
+
+    const numInput = screen.getByPlaceholderText(/4532/i);
+    await user.clear(numInput);
+    await user.type(numInput, "4111111111111111");
+    await user.click(screen.getByRole("button", { name: /proceed to card gateway/i }));
 
     expect(await screen.findByText(/payment session ready/i)).toBeInTheDocument();
     const openLink = screen.getByRole("link", { name: /open sslcommerz gateway/i });
     expect(openLink).toHaveAttribute("href", "https://sandbox.sslcommerz.com/gw/session-1");
-    expect(spy).toHaveBeenCalledWith(order._id);
-    spy.mockRestore();
+
+    // Verify zero raw card data passed in initiateOrderPayment call
+    const lastCallArgs = initSpy.mock.calls.at(-1);
+    expect(lastCallArgs[0]).toBe(order._id);
+    expect(lastCallArgs[1]).toMatchObject({
+      paymentMethod: "sslcommerz",
+      paymentChannel: "card",
+      providerCode: "visa",
+      paymentMethodLabel: "Visa Card",
+    });
+    expect(JSON.stringify(lastCallArgs[1])).not.toContain("4111");
+    expect(JSON.stringify(lastCallArgs[1])).not.toContain("123");
+    expect(JSON.stringify(lastCallArgs[1])).not.toContain("12/29");
+
+    configSpy.mockRestore();
+    initSpy.mockRestore();
   });
 });

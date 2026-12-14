@@ -159,8 +159,8 @@ export default function OrdersPage() {
                 {order.paymentMethod === "sslcommerz" &&
                   order.orderStatus === "pending" &&
                   ["pending", "failed"].includes(order.paymentStatus) && (
-                    <Button size="sm" onClick={() => setPayOrder(order)}>
-                      <CreditCard className="size-3.5" /> Pay Now
+                    <Button size="sm" onClick={() => setPayOrder(order)} className="bg-[#800000] text-white hover:bg-[#660000]">
+                      <CreditCard className="size-3.5" /> Pay again
                     </Button>
                   )}
                 <ButtonLink href={`/account/orders/${order._id}`} variant="outline" size="sm">

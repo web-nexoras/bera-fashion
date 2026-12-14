@@ -14,7 +14,7 @@ export function DataTable({ columns, rows, empty, className, }) {
               <td colSpan={columns.length} className="px-5 py-14 text-center text-sm text-ink-500">
                 {empty ?? "No records found."}
               </td>
-            </tr>) : (rows.map((row, index) => (<tr key={index} className="transition-colors hover:bg-brand-50/30">
+            </tr>) : (rows.map((row, index) => (<tr key={row._rowKey ?? index} className={cn("transition-colors hover:bg-brand-50/30", row._rowClassName)}>
                 {columns.map((column) => (<td key={column.key} className={cn("whitespace-nowrap px-5 py-3.5 text-ink-700", column.align === "right" && "text-right", column.align === "center" && "text-center", column.className)}>
                     {row[column.key] ?? "—"}
                   </td>))}

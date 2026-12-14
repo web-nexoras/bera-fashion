@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, Building2, CreditCard, ExternalLink, LayoutDashboard, Package, RotateCcw, Settings, ShoppingCart, Tags, Ticket, Users, Warehouse, X, } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
+import { useAdminUnseenOrders } from "@/features/admin-dashboard/hooks/useAdminUnseenOrders";
 import { cn } from "@/lib/utils";
 export const ADMIN_SIDEBAR_TOGGLE = "admin:toggle-sidebar";
 const groups = [
@@ -41,6 +42,7 @@ const groups = [
 export function AdminSidebar() {
     const pathname = usePathname();
     const [open, setOpen] = useState(false);
+    const { unseenCount, badgeLabel } = useAdminUnseenOrders();
     useEffect(() => {
         const toggle = () => setOpen((current) => !current);
         const close = () => setOpen(false);
@@ -81,7 +83,16 @@ export function AdminSidebar() {
                         : "text-white/85 hover:bg-white/8 hover:text-white")}>
                       {active && (<span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-gold-300"/>)}
                       <Icon className={cn("size-[18px] shrink-0", active ? "text-gold-300" : "text-white/75 group-hover:text-white")}/>
-                      {item.label}
+                      <span className="flex-1 truncate">{item.label}</span>
+                      {item.href === "/admin/orders" && unseenCount > 0 && (
+                        <span
+                          data-testid="admin-orders-unseen-badge"
+                          aria-label={`${unseenCount} unseen order${unseenCount === 1 ? "" : "s"}`}
+                          className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[#C9A24B] px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-[#1b1b23] shadow-sm"
+                        >
+                          {badgeLabel}
+                        </span>
+                      )}
                     </Link>);
             })}
               </div>

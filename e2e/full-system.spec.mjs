@@ -286,10 +286,24 @@ test.describe("BERA Fashion E2E Suite", () => {
     expect(tracker.failedRequests).toEqual([]);
   });
 
-  test("storefront wishlist, cart optimistic quantity, and guest checkout auth guard", async ({
+  test("storefront wishlist, cart optimistic quantity, mobile/card payment popup flows, and admin unseen-order badge", async ({
     page,
+    browser,
   }, testInfo) => {
     const tracker = trackBrowserErrors(page);
+
+    // Open a parallel Admin session starting at 0 unseen orders.
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const adminPage = await adminContext.newPage();
+    await adminPage.goto("http://127.0.0.1:3055/sign-in");
+    await adminPage.locator('input[type="email"]').fill("berademo.admin@gmail.com");
+    await adminPage.locator('input[type="password"]').fill("Admin@123456");
+    await adminPage.getByRole("button", { name: /^sign in$/i }).click();
+    await adminPage.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 15_000 });
+    await adminPage.goto("http://127.0.0.1:3055/admin");
+    await adminPage.waitForLoadState("networkidle");
+    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveCount(0);
+    await expect(adminPage).toHaveTitle("BERA Admin");
 
     await page.goto("/products/crimson-cable-knit-ladies-sweater");
     await expect(page.getByRole("heading", { name: /Crimson Cable-Knit/i })).toBeVisible();
@@ -304,7 +318,7 @@ test.describe("BERA Fashion E2E Suite", () => {
     await page.goto("/checkout");
     await expect(page).toHaveURL(/\/(sign-in|sign-up)/);
 
-    // Sign in as customer -> checkout with SSLCommerz -> retry popup -> simulated gateway -> verified paid order!
+    // Order 1: Customer signs in -> Mobile Banking (bKash) flow -> retry on simulated timeout -> gateway -> /order/success
     await signInViaUi(page, "ayesha.berademo@gmail.com", "Customer@123456");
     await page.goto("/products/crimson-cable-knit-ladies-sweater");
     await page.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
@@ -319,25 +333,99 @@ test.describe("BERA Fashion E2E Suite", () => {
     await page.locator('input[name="district"]').fill("Dhaka");
     await page.getByText("SSLCommerz").first().click();
 
-    await page.getByRole("button", { name: /review & pay/i }).click();
-    await expect(page.getByRole("dialog", { name: /complete online payment/i })).toBeVisible();
-    await page.getByRole("button", { name: /proceed to pay/i }).click();
+    await page.getByRole("button", { name: /pay now/i }).click();
+    const payDialog = page.getByRole("dialog", { name: /secure payment/i });
+    await expect(payDialog).toBeVisible();
+    await expect(payDialog.getByRole("radio", { name: /mobile banking/i })).toBeVisible();
+    await expect(payDialog.getByRole("radio", { name: /card/i })).toBeVisible();
+    await expect(payDialog.getByText("bKash", { exact: true })).toBeVisible();
+    await expect(payDialog.getByText("Nagad", { exact: true })).toBeVisible();
 
-    // First init fails cleanly in E2E harness -> stays in retry popup with error + Retry SSLCommerz button
-    await expect(page.getByRole("dialog", { name: /complete sslcommerz payment/i })).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByText(/simulated gateway timeout/i)).toBeVisible();
+    await payDialog.getByRole("button", { name: /pay .* with bkash/i }).click();
+
+    // Simulated timeout on first attempt keeps user in popup with Retry + error alert
+    await expect(page.getByText(/simulated gateway timeout/i)).toBeVisible({ timeout: 15_000 });
     await snap(page, testInfo.project.name, "sslcommerz-popup");
 
-    await page.getByRole("button", { name: /retry sslcommerz/i }).click();
+    await page.getByRole("button", { name: /retry bkash/i }).click();
     await page.waitForURL(/e2e-sslcommerz-gateway/, { timeout: 15_000 });
     await page.getByRole("button", { name: /confirm sandbox payment/i }).click();
 
-    await page.waitForURL(/\/account\/orders\/[a-f0-9]{24}/i, { timeout: 15_000 });
-    await expect(page.getByText(/Payment verified & order confirmed/i)).toBeVisible({
-      timeout: 10_000,
+    await page.waitForURL(/\/order\/success/i, { timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: /order confirmed/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(/NF-\d{4}-/).first()).toBeVisible();
+    await snap(page, testInfo.project.name, "order-success");
+
+    // Admin badge transitions 0 -> 1 on window focus without page reload
+    await adminPage.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText("1", { timeout: 10_000 });
+    await expect(adminPage).toHaveTitle("(1) BERA Admin");
+
+    // Order 2: Card flow -> live Visa preview -> zero raw card sent to backend -> verified /order/success
+    await page.goto("/products/oatmeal-fleece-cozy-sweatshirt");
+    await page.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
+    await expect(page.getByText(/added to/i).first()).toBeVisible();
+
+    await page.goto("/checkout");
+    await page.locator('input[name="recipientName"]').fill("Ayesha Demo");
+    await page.locator('input[name="phone"]').fill("01712345678");
+    await page.locator('input[name="addressLine1"]').fill("House 12, Road 5, Banani");
+    await page.locator('input[name="city"]').fill("Dhaka");
+    await page.locator('input[name="district"]').fill("Dhaka");
+    await page.getByText("SSLCommerz").first().click();
+
+    let capturedCheckoutBody = "";
+    await page.route("**/api/backend/orders/checkout", async (route) => {
+      capturedCheckoutBody = route.request().postData() || "";
+      await route.continue();
     });
+
+    await page.getByRole("button", { name: /pay now/i }).click();
+    const cardDialog = page.getByRole("dialog", { name: /secure payment/i });
+    await expect(cardDialog).toBeVisible();
+    await cardDialog.getByRole("radio", { name: /card/i }).click();
+
+    await cardDialog.getByPlaceholder(/4532/i).fill("4111111111111111");
+    await cardDialog.getByPlaceholder(/AYESHA RAHMAN/i).fill("Ayesha Demo");
+    await cardDialog.getByPlaceholder("MM/YY").fill("1229");
+    await cardDialog.getByPlaceholder("•••", { exact: true }).fill("123");
+    await expect(cardDialog.getByText("VISA").first()).toBeVisible();
+
+    await cardDialog.getByRole("button", { name: /proceed to card gateway/i }).click();
+    await page.waitForURL(/e2e-sslcommerz-gateway/, { timeout: 15_000 });
+
+    // Confirm raw card fields were never sent to our backend
+    expect(capturedCheckoutBody).not.toContain("4111");
+    expect(capturedCheckoutBody).not.toContain("1229");
+    expect(capturedCheckoutBody).toContain('"paymentChannel":"card"');
+    await page.unroute("**/api/backend/orders/checkout");
+
+    await page.getByRole("button", { name: /confirm sandbox payment/i }).click();
+    await page.waitForURL(/\/order\/success/i, { timeout: 15_000 });
+    await expect(page.getByText(/•••• 1111/)).toBeVisible({ timeout: 10_000 });
+
+    // Admin badge transitions 1 -> 2 on window focus
+    await adminPage.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText("2", { timeout: 10_000 });
+    await expect(adminPage).toHaveTitle("(2) BERA Admin");
+
+    // Admin navigates to /admin/orders -> list view must keep count at 2 -> opening 1 order drops count to 1 -> Mark all as seen drops to 0
+    await adminPage.goto("http://127.0.0.1:3055/admin/orders");
+    await adminPage.waitForLoadState("networkidle");
+    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText("2");
+    await expect(adminPage.getByText("New", { exact: true }).first()).toBeVisible();
+
+    await adminPage.getByRole("button", { name: /^View order$/i }).first().click();
+    await expect(adminPage.getByRole("dialog")).toBeVisible();
+    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveText("1", { timeout: 10_000 });
+    await expect(adminPage).toHaveTitle("(1) BERA Admin");
+
+    await adminPage.getByRole("button", { name: /^Close dialog$/i }).click();
+    await adminPage.getByRole("button", { name: /mark all as seen/i }).click();
+    await expect(adminPage.getByTestId("admin-orders-unseen-badge")).toHaveCount(0, { timeout: 10_000 });
+    await expect(adminPage).toHaveTitle("BERA Admin");
+
+    await adminContext.close();
 
     expect(tracker.pageErrors).toEqual([]);
     expect(tracker.failedRequests).toEqual([]);

@@ -1,10 +1,8 @@
-import { redirect } from "next/navigation";
+import { OrderSuccessResult } from "@/components/store/order-success-result";
 
 export default async function OrderSuccessPage({ searchParams }) {
   const params = await searchParams;
   const orderId = typeof params?.orderId === "string" ? params.orderId : "";
-  if (orderId) {
-    redirect(`/account/orders/${encodeURIComponent(orderId)}?placed=1&paid=1`);
-  }
-  redirect("/account/orders?paid=1");
+  const orderNumber = typeof params?.orderNumber === "string" ? params.orderNumber : "";
+  return <OrderSuccessResult orderId={orderId} orderNumber={orderNumber} />;
 }

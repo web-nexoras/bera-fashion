@@ -41,14 +41,16 @@ axios.post = async (url, body, config) => {
     const tranId = params.get('tran_id');
     const totalAmount = params.get('total_amount');
     const orderId = params.get('value_a');
-    // Fail the first init attempt per order to exercise the Checkout retry popup, then succeed on retry.
-    if (orderId && !failedOrdersOnce.has(orderId)) {
+    // Fail the first mobile_banking init attempt per order to exercise the Checkout retry popup, then succeed on retry.
+    if (params.get('value_c') === 'mobile_banking' && orderId && !failedOrdersOnce.has(orderId)) {
       failedOrdersOnce.add(orderId);
       return { data: { status: 'FAILED', failedreason: 'Simulated gateway timeout' } };
     }
     sslSessions.set(tranId, {
       tranId,
       amount: totalAmount,
+      channel: params.get('value_c') || '',
+      label: params.get('value_d') || '',
       successUrl: params.get('success_url'),
       failUrl: params.get('fail_url'),
       cancelUrl: params.get('cancel_url'),
@@ -78,6 +80,9 @@ axios.get = async (url, config) => {
         val_id: valId,
         amount: session.amount,
         currency_type: 'BDT',
+        ...(session.channel === 'card'
+          ? { card_no: '411111******1111', card_brand: 'VISA' }
+          : { card_brand: session.label || 'bKash' }),
       },
     };
   }

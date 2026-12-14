@@ -1,8 +1,14 @@
 "use client";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Eye, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
+import { CheckCheck, Eye, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
 import { asArray, useAdminAction, useAdminList, entityName, paginationFor, } from "@/features/admin-dashboard/api/adminQuery";
+import {
+  UNSEEN_COUNT_QUERY_KEY,
+  markAllOrdersSeenRequest,
+  markOrderSeenRequest,
+  useAdminUnseenOrders,
+} from "@/features/admin-dashboard/hooks/useAdminUnseenOrders";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -39,7 +45,38 @@ export default function AdminOrdersPage() {
     const [nextStatus, setNextStatus] = useState("confirmed");
     const [statusNote, setStatusNote] = useState("");
     const { data, isFetching, refetch } = useAdminList(["admin", "orders", "all"], "orders/admin/all?page=1&limit=100");
+    const { unseenCount } = useAdminUnseenOrders();
+    const [markingAll, setMarkingAll] = useState(false);
     const updateStatus = useAdminAction();
+
+    const openOrderDetail = async (order) => {
+        setDetail(order);
+        if (order && order.isSeen === false) {
+            try {
+                const res = await markOrderSeenRequest(order._id);
+                queryClient.setQueryData(UNSEEN_COUNT_QUERY_KEY, Number(res?.unseenCount ?? Math.max(0, unseenCount - 1)));
+                setDetail((prev) => (prev && prev._id === order._id ? { ...prev, isSeen: true, seenAt: res?.order?.seenAt } : prev));
+                void queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+            } catch {
+                // Keep detail dialog usable even if seen mark fails momentarily.
+            }
+        }
+    };
+
+    const handleMarkAllSeen = async () => {
+        if (markingAll) return;
+        setMarkingAll(true);
+        try {
+            await markAllOrdersSeenRequest();
+            queryClient.setQueryData(UNSEEN_COUNT_QUERY_KEY, 0);
+            await queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
+            toast.success("All orders marked as seen.");
+        } catch (err) {
+            toast.error(err?.message || "Could not mark all orders as seen.");
+        } finally {
+            setMarkingAll(false);
+        }
+    };
     const ordersList = asArray(data?.items);
     const filtered = useMemo(() => {
         const term = search.trim().toLowerCase();
@@ -87,9 +124,18 @@ export default function AdminOrdersPage() {
         });
     };
     return (<div className="space-y-6">
-      <PageHeading title="Orders" description="Track fulfilment, payment status and order details." action={<Button variant="outline" onClick={() => void refetch()} loading={isFetching}>
+      <PageHeading title="Orders" description="Track fulfilment, payment status and order details." action={
+        <div className="flex flex-wrap items-center gap-2">
+          {unseenCount > 0 && (
+            <Button variant="secondary" onClick={() => void handleMarkAllSeen()} loading={markingAll}>
+              <CheckCheck className="size-4"/> Mark all as seen ({unseenCount})
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => void refetch()} loading={isFetching}>
             <RefreshCw className="size-4"/> Refresh
-          </Button>}/>
+          </Button>
+        </div>
+      }/>
 
       <Card>
         <CardHeader title="All orders" description={`${filtered.length} order${filtered.length === 1 ? "" : "s"} found`} action={<SlidersHorizontal className="size-4 text-ink-400"/>}/>
@@ -139,26 +185,55 @@ export default function AdminOrdersPage() {
             { key: "payment", label: "Payment" },
             { key: "status", label: "Status" },
             { key: "actions", label: "Actions", align: "right" },
-        ]} rows={rows.map((order) => ({
-            order: (<div>
-                <p className="font-semibold text-ink-900">{order.orderNumber}</p>
-                <p className="text-[11px] text-ink-400">#{order._id.slice(-6)}</p>
-              </div>),
-            customer: entityName(order.user),
-            date: formatDateTime(order.createdAt),
-            items: order.items.length,
-            total: <span className="font-semibold text-ink-900">{formatBDT(order.pricing.total)}</span>,
-            payment: <Badge status={order.paymentStatus}/>,
-            status: <Badge status={order.orderStatus} dot/>,
-            actions: (<div className="flex justify-end gap-1">
-                <Button variant="ghost" size="icon" onClick={() => setDetail(order)} aria-label="View order">
-                  <Eye className="size-4"/>
-                </Button>
-                <Button variant="secondary" size="sm" onClick={() => openStatus(order)}>
-                  Update
-                </Button>
-              </div>),
-        }))} empty="No orders match these filters."/>
+        ]} rows={rows.map((order) => {
+            const isUnseen = order.isSeen === false;
+            return {
+              _rowKey: order._id,
+              _rowClassName: isUnseen ? "bg-[#800000]/[0.055] font-semibold" : undefined,
+              order: (
+                <button
+                  type="button"
+                  onClick={() => void openOrderDetail(order)}
+                  className="group flex items-start gap-2 text-left"
+                >
+                  {isUnseen && (
+                    <span
+                      title="Unseen order"
+                      aria-label="Unseen order"
+                      className="mt-1.5 size-2 shrink-0 rounded-full bg-[#800000] ring-2 ring-[#800000]/20"
+                    />
+                  )}
+                  <span>
+                    <span className="flex items-center gap-1.5">
+                      <span className={cn("group-hover:text-[#800000]", isUnseen ? "font-extrabold text-ink-900" : "font-semibold text-ink-900")}>
+                        {order.orderNumber}
+                      </span>
+                      {isUnseen && (
+                        <span className="rounded bg-[#800000] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                          New
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-[11px] font-normal text-ink-400">#{order._id.slice(-6)}</span>
+                  </span>
+                </button>
+              ),
+              customer: entityName(order.user),
+              date: formatDateTime(order.createdAt),
+              items: order.items.length,
+              total: <span className="font-semibold text-ink-900">{formatBDT(order.pricing.total)}</span>,
+              payment: <Badge status={order.paymentStatus}/>,
+              status: <Badge status={order.orderStatus} dot/>,
+              actions: (<div className="flex justify-end gap-1">
+                  <Button variant="ghost" size="icon" onClick={() => void openOrderDetail(order)} aria-label="View order">
+                    <Eye className="size-4"/>
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => openStatus(order)}>
+                    Update
+                  </Button>
+                </div>),
+            };
+        })} empty="No orders match these filters."/>
         <div className="border-t border-ink-100 p-4">
           <Pagination pagination={pagination} onPage={setPage}/>
         </div>

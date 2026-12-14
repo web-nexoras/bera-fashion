@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
-import { AlertCircle, ArrowLeft, CheckCircle2, CreditCard, ExternalLink, Lock, MapPin, Plus, RotateCcw, ShieldCheck, TicketPercent, Truck, Wallet, } from "lucide-react";
+import { AlertCircle, ArrowLeft, CreditCard, Lock, MapPin, Plus, RotateCcw, ShieldCheck, TicketPercent, Truck, Wallet, } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { OrderSummary } from "@/components/store/order-summary";
@@ -17,7 +17,6 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { EmptyState, Skeleton } from "@/components/ui/feedback";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
-import { Modal } from "@/components/ui/modal";
 import { PageHeading } from "@/components/ui/section-heading";
 import { getAddresses } from "@/api/account.js";
 import { checkout } from "@/api/orders.js";
@@ -187,10 +186,10 @@ export default function CheckoutPage() {
         clearErrors("root");
         setConfirmValues(values);
     };
-    const onSubmit = async (values) => {
+    const onSubmit = async (values, paymentMeta = null) => {
         if (!cart.items.length) {
             toast.error("Your bag is empty");
-            return;
+            return { ok: false, error: "Your bag is empty" };
         }
         setSubmitting(true);
         clearErrors("root");
@@ -209,12 +208,20 @@ export default function CheckoutPage() {
             postalCode: values.postalCode || undefined,
             isDefault: selected?.isDefault ?? false,
         };
-        const envelope = await checkout({
-            shippingAddress,
-            paymentMethod: values.paymentMethod,
-            couponCode: values.couponCode || cart.appliedCoupon?.code || undefined,
-            notes: values.notes || undefined,
-        });
+        const chosenMethod = paymentMeta?.paymentMethod || values.paymentMethod;
+        const envelope = await checkout(
+            {
+                shippingAddress,
+                paymentMethod: chosenMethod,
+                ...(paymentMeta?.paymentChannel ? { paymentChannel: paymentMeta.paymentChannel } : {}),
+                ...(paymentMeta?.providerCode ? { providerCode: paymentMeta.providerCode } : {}),
+                ...(paymentMeta?.paymentMethodLabel ? { paymentMethodLabel: paymentMeta.paymentMethodLabel } : {}),
+                ...(paymentMeta?.idempotencyKey ? { idempotencyKey: paymentMeta.idempotencyKey } : {}),
+                couponCode: values.couponCode || cart.appliedCoupon?.code || undefined,
+                notes: values.notes || undefined,
+            },
+            paymentMeta?.idempotencyKey,
+        );
         if (!envelope.success || !envelope.data?.order) {
             const details = Array.isArray(envelope.errors)
                 ? envelope.errors
@@ -233,27 +240,31 @@ export default function CheckoutPage() {
             setError("root", { message: message || "We couldn't place your order. Please try again." });
             toast.error(envelope.message ?? "Could not place your order");
             setSubmitting(false);
-            setConfirmValues(null);
-            return;
+            return { ok: false, error: message || "Could not place your order" };
         }
         if (envelope.data.paymentUrl) {
             setGatewayRedirectUrl(envelope.data.paymentUrl);
             toast.info("Redirecting to SSLCommerz payment gateway...");
             void clearCart();
-            window.location.assign(envelope.data.paymentUrl);
-            return;
+            return { ok: true, paymentUrl: envelope.data.paymentUrl, order: envelope.data.order };
         }
         await clearCart();
-        setConfirmValues(null);
         setSubmitting(false);
-        if (values.paymentMethod === "sslcommerz") {
+        if (chosenMethod === "sslcommerz") {
             const gatewayError = envelope.data.paymentInitError || "SSLCommerz gateway could not be started automatically. Retry payment below.";
-            toast.warning("Order created — retry SSLCommerz payment in the popup.");
-            setRetryPaymentState({ order: envelope.data.order, error: gatewayError });
-            return;
+            toast.warning("Order created — retry payment in the popup.");
+            setConfirmValues(null);
+            setRetryPaymentState({
+                order: envelope.data.order,
+                error: gatewayError,
+                channel: paymentMeta?.paymentChannel || "mobile_banking",
+            });
+            return { ok: false, createdOrder: envelope.data.order, error: gatewayError };
         }
+        setConfirmValues(null);
         toast.success(envelope.message || "Order placed successfully");
         router.push(`/account/orders/${envelope.data.order._id}?placed=1`);
+        return { ok: true, order: envelope.data.order };
     };
     if (authLoading || !isAuthenticated) {
         return (<div className="container-x flex min-h-[60vh] items-center justify-center py-14">
@@ -303,6 +314,7 @@ export default function CheckoutPage() {
         <SSLCommerzPayModal
           open={Boolean(retryPaymentState?.order)}
           order={retryPaymentState?.order}
+          initialChannel={retryPaymentState?.channel || "mobile_banking"}
           initialError={retryPaymentState?.error}
           onClose={() => {
             const orderId = retryPaymentState?.order?._id;
@@ -499,8 +511,8 @@ export default function CheckoutPage() {
             appliedCoupon={cart.appliedCoupon}
             onRemoveCoupon={removeCoupon}
             action={
-              <Button type="submit" form="checkout-form" size="lg" loading={submitting} className="w-full">
-                {submitting ? "Processing…" : `Review & Pay · ${formatBDT(displayTotal)}`}
+              <Button type="submit" form="checkout-form" size="lg" loading={submitting} className="w-full bg-[#800000] text-white hover:bg-[#660000]">
+                {submitting ? "Processing…" : `Pay now · ${formatBDT(displayTotal)}`}
               </Button>
             }
           >
@@ -512,140 +524,35 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      <Modal
+      <SSLCommerzPayModal
         open={Boolean(confirmValues)}
-        onClose={() => !submitting && setConfirmValues(null)}
-        title={confirmValues?.paymentMethod === "sslcommerz" ? "Complete Online Payment" : "Confirm Your Order"}
-        description={
-          confirmValues?.paymentMethod === "sslcommerz"
-            ? "Review your itemized total before connecting to SSLCommerz."
-            : "Verify delivery details and total cash due on delivery."
+        allowCod={true}
+        initialChannel={confirmValues?.paymentMethod === "cod" ? "cod" : "mobile_banking"}
+        checkoutSummary={
+          confirmValues
+            ? {
+                subtotal: summary.subtotal,
+                shippingCharge: displayShipping,
+                discountAmount: summary.discountAmount,
+                total: displayTotal,
+                itemCount: cart.items.length,
+                recipientName: confirmValues.recipientName,
+              }
+            : null
         }
-        size="md"
-      >
-        {confirmValues && (
-          <div className="space-y-5">
-            <div className="rounded-xl border border-ink-100 bg-ink-50/60 p-4 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-bold text-ink-900">{confirmValues.recipientName}</p>
-                <Badge tone={confirmValues.paymentMethod === "sslcommerz" ? "brand" : "info"}>
-                  {confirmValues.paymentMethod === "sslcommerz" ? "SSLCommerz Online" : "Cash on Delivery"}
-                </Badge>
-              </div>
-              <p className="mt-1 text-xs text-ink-600">{confirmValues.phone}</p>
-              <p className="mt-1.5 text-xs text-ink-500">
-                {[confirmValues.addressLine1, confirmValues.city, confirmValues.district, confirmValues.division]
-                  .filter(Boolean)
-                  .join(", ")}
-              </p>
-            </div>
-
-            <div className="divide-y divide-ink-100 rounded-xl border border-ink-100">
-              {cart.items.map((item) => (
-                <div key={item.variantId} className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs">
-                  <span className="truncate text-ink-700">
-                    <strong className="text-ink-900">{item.name}</strong> × {item.quantity}
-                  </span>
-                  <span className="shrink-0 font-bold text-ink-900">{formatBDT(item.subtotal)}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-2 rounded-xl border border-ink-100 bg-brand-50/40 p-4 text-sm">
-              <div className="flex justify-between text-ink-600">
-                <span>Subtotal</span>
-                <span>{formatBDT(summary.subtotal)}</span>
-              </div>
-              <div className="flex justify-between text-ink-600">
-                <span>Delivery ({confirmValues.district})</span>
-                <span>{formatBDT(displayShipping)}</span>
-              </div>
-              {summary.discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-700">
-                  <span>Coupon discount</span>
-                  <span>− {formatBDT(summary.discountAmount)}</span>
-                </div>
-              )}
-              <div className="flex items-center justify-between border-t border-brand-200/70 pt-3">
-                <span className="font-bold text-ink-900">
-                  {confirmValues.paymentMethod === "sslcommerz" ? "Amount to pay" : "Cash due on delivery"}
-                </span>
-                <span className="font-display text-2xl font-bold text-brand-700">
-                  {formatBDT(displayTotal)}
-                </span>
-              </div>
-            </div>
-
-            {confirmValues.paymentMethod === "sslcommerz" && (
-              <div className="rounded-xl border border-brand-200/70 bg-white p-3.5 text-xs text-ink-600">
-                <p className="font-semibold text-ink-800">Supported payment channels:</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {["bKash", "Nagad", "Rocket", "Visa", "Mastercard", "Net Banking"].map((channel) => (
-                    <span
-                      key={channel}
-                      className="rounded-md border border-ink-200 bg-ink-50 px-2.5 py-1 text-[11px] font-semibold text-ink-700"
-                    >
-                      {channel}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {gatewayRedirectUrl ? (
-              <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/80 p-4 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-200">
-                <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-                  <div>
-                    <p className="text-sm font-bold">SSLCommerz session ready — redirecting…</p>
-                    <p className="mt-1 text-xs opacity-90">
-                      If the payment gateway does not open automatically, click the button below.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex justify-end">
-                  <a
-                    href={gatewayRedirectUrl}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-brand-800"
-                  >
-                    Open SSLCommerz Gateway <ExternalLink className="size-4" />
-                  </a>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col-reverse gap-2 border-t border-ink-100 pt-4 sm:flex-row sm:justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={submitting}
-                  onClick={() => setConfirmValues(null)}
-                >
-                  Edit details
-                </Button>
-                <Button
-                  type="button"
-                  size="lg"
-                  loading={submitting}
-                  onClick={() => void onSubmit(confirmValues)}
-                >
-                  <Lock className="size-4" />
-                  {submitting
-                    ? confirmValues.paymentMethod === "sslcommerz"
-                      ? "Connecting to Gateway…"
-                      : "Placing order…"
-                    : confirmValues.paymentMethod === "sslcommerz"
-                      ? `Proceed to Pay · ${formatBDT(displayTotal)}`
-                      : `Confirm Order · ${formatBDT(displayTotal)}`}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+        onCheckoutSubmit={(paymentMeta) => onSubmit(confirmValues, paymentMeta)}
+        onClose={(createdOrder) => {
+          setConfirmValues(null);
+          if (createdOrder?._id) {
+            router.push(`/account/orders/${createdOrder._id}`);
+          }
+        }}
+      />
 
       <SSLCommerzPayModal
         open={Boolean(retryPaymentState?.order)}
         order={retryPaymentState?.order}
+        initialChannel={retryPaymentState?.channel || "mobile_banking"}
         initialError={retryPaymentState?.error}
         onClose={() => {
           const orderId = retryPaymentState?.order?._id;

@@ -176,8 +176,8 @@ export default function OrderDetailPage() {
               </p>
             </div>
           </div>
-          <Button size="sm" onClick={() => setPayOpen(true)}>
-            <CreditCard className="size-3.5" /> Pay Now with SSLCommerz
+          <Button size="sm" onClick={() => setPayOpen(true)} className="bg-[#800000] text-white hover:bg-[#660000]">
+            <CreditCard className="size-3.5" /> Pay again
           </Button>
         </div>
       )}
@@ -199,14 +199,18 @@ export default function OrderDetailPage() {
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-ink-400">Method</p>
             <p className="mt-1 text-sm font-semibold text-ink-800">
-              {order.paymentMethod === "cod" ? "Cash on delivery" : "SSLCommerz"}
+              {order.paymentDetails?.paymentMethodLabel ||
+                (order.paymentMethod === "cod" ? "Cash on delivery" : "SSLCommerz")}
+              {order.paymentDetails?.maskedCard?.last4
+                ? ` · •••• ${order.paymentDetails.maskedCard.last4}`
+                : ""}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {needsOnlinePayment && (
-            <Button size="sm" onClick={() => setPayOpen(true)}>
-              <CreditCard className="size-3.5" /> Pay Now
+            <Button size="sm" onClick={() => setPayOpen(true)} className="bg-[#800000] text-white hover:bg-[#660000]">
+              <CreditCard className="size-3.5" /> Pay again
             </Button>
           )}
           {canCancel && (
