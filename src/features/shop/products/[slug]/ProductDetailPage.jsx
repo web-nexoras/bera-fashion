@@ -8,7 +8,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { getProductBySlug, getRelatedProducts } from "@/api/products";
 import { SITE } from "@/lib/constants";
 import { mainImage, productPrice } from "@/lib/utils";
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 export default async function ProductDetailPage({ params, }) {
     const { slug } = await params;
     const [productEnvelope, relatedEnvelope] = await Promise.all([

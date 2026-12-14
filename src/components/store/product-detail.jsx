@@ -20,11 +20,15 @@ export function ProductDetail({ product }) {
     const { addItem } = useCart();
     const { isWishlisted, toggleWishlist } = useWishlist();
     const variantList = product.variants ?? [];
-    const averageRating = Number(product.averageRating ?? 0);
+    const activeAllVariants = variantList.filter((variant) => variant.isActive !== false);
+    const firstInStockVariant = activeAllVariants.find((variant) => Number(variant.stock ?? 0) > 0) ?? activeAllVariants[0];
+    const rawRating = Number(product.averageRating ?? 0);
+    const averageRating = rawRating > 0 ? rawRating : 5;
+    const reviewCount = Number(product.totalReviews ?? product.reviewCount ?? 0);
     const images = product.images?.length
         ? product.images
         : [{ url: mainImage(product.images), alt: product.name, isMain: true }];
-    const colorOptions = Array.from(variantList
+    const colorOptions = Array.from(activeAllVariants
         .reduce((map, variant) => {
         const name = variant.color ?? "Default";
         if (!map.has(name))
@@ -33,12 +37,13 @@ export function ProductDetail({ product }) {
     }, new Map())
         .values());
     const [activeImage, setActiveImage] = useState(0);
-    const [selectedColor, setSelectedColor] = useState(colorOptions[0]?.name ?? "Default");
+    const [selectedColor, setSelectedColor] = useState(firstInStockVariant?.color ?? colorOptions[0]?.name ?? "Default");
     const selectedColorCode = colorOptions.find((color) => color.name === selectedColor)?.code ?? "#8c2d4c";
     const colorWashOpacity = selectedColor.toLowerCase() === "ivory" ? 0.22 : 0.3;
-    const availableVariants = variantList.filter((variant) => (variant.color ?? "Default") === selectedColor && variant.isActive);
+    const availableVariants = activeAllVariants.filter((variant) => (variant.color ?? "Default") === selectedColor);
     const sizeOptions = Array.from(new Set(availableVariants.map((variant) => variant.size ?? "One Size")));
-    const [selectedSize, setSelectedSize] = useState(sizeOptions[0] ?? "");
+    const initialSize = (availableVariants.find((variant) => Number(variant.stock ?? 0) > 0) ?? availableVariants[0])?.size ?? sizeOptions[0] ?? "";
+    const [selectedSize, setSelectedSize] = useState(initialSize);
     const [quantity, setQuantity] = useState(1);
     const [busy, setBusy] = useState(false);
     const favorite = isWishlisted(product._id);
@@ -53,18 +58,23 @@ export function ProductDetail({ product }) {
     const price = selectedVariant?.price ?? productPrice(product);
     const regularPrice = selectedVariant?.regularPrice ?? product.compareAtPrice;
     const discount = discountPercent(price, regularPrice);
-    const stock = selectedVariant?.stock ?? 0;
+    const stock = Math.max(0, Number(selectedVariant?.stock ?? 0));
     const stockTone = stock === 0 ? "danger" : stock <= 5 ? "warning" : "success";
-    const stockLabel = stock === 0 ? "Sold out" : stock <= 5 ? `Only ${stock} left` : "In stock";
+    const stockLabel = stock === 0
+        ? "Out of Stock (0 available)"
+        : stock <= 5
+            ? `Only ${stock} left in stock`
+            : `In stock (${stock} available)`;
     const categoryName = product.category?.name || "Collection";
     const brandName = product.brand?.name || undefined;
     const changeColor = (name) => {
-        const variants = variantList.filter((variant) => (variant.color ?? "Default") === name && variant.isActive);
+        const variants = activeAllVariants.filter((variant) => (variant.color ?? "Default") === name);
         const colorIndex = colorOptions.findIndex((color) => color.name === name);
         setSelectedColor(name);
         if (colorIndex >= 0 && images.length > 1)
             setActiveImage(colorIndex % images.length);
-        setSelectedSize(variants[0]?.size ?? "");
+        const nextVar = variants.find((v) => Number(v.stock ?? 0) > 0) ?? variants[0];
+        setSelectedSize(nextVar?.size ?? "");
         setQuantity(1);
     };
     const toggleFavorite = async () => {
@@ -140,9 +150,19 @@ export function ProductDetail({ product }) {
       {/* Gallery */}
       <div className="animate-fade-up">
         <div className="surface relative aspect-4/5 overflow-hidden p-0">
-          <Image src={safeImageSrc(images[activeImage]?.url ?? mainImage(product.images))} alt={`${product.name} in ${selectedColor}${images[activeImage]?.alt ? ` — ${images[activeImage].alt}` : ""}`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover"/>
+          <Image src={safeImageSrc(images[activeImage]?.url ?? mainImage(product.images))} alt={`${product.name} in ${selectedColor}${images[activeImage]?.alt ? ` — ${images[activeImage].alt}` : ""}`} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className={cn("object-cover", stock === 0 && "opacity-75 grayscale-[20%]")}/>
           <div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-color" style={{ backgroundColor: selectedColorCode, opacity: colorWashOpacity }}/>
-          <div className="absolute left-4 top-4 flex flex-col gap-1.5">
+          {stock === 0 && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-ink-950/35 backdrop-blur-[1.5px]">
+              <span
+                data-testid="detail-out-of-stock-overlay"
+                className="rounded-full border border-white/30 bg-[#800000] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.18em] text-white shadow-lg"
+              >
+                Out of Stock
+              </span>
+            </div>
+          )}
+          <div className="absolute left-4 top-4 z-20 flex flex-col gap-1.5">
             {discount > 0 && <Badge tone="danger">-{discount}%</Badge>}
             {product.isNewArrival && <Badge tone="brand">New</Badge>}
             {product.isBestSeller && <Badge tone="gold">Bestseller</Badge>}
@@ -179,7 +199,7 @@ export function ProductDetail({ product }) {
                 ? "fill-gold-500 text-gold-500"
                 : "text-ink-200")}/>))}
             <span className="ml-1.5 text-sm font-bold text-ink-800">{averageRating.toFixed(1)}</span>
-            <span className="text-xs text-ink-400">({product.reviewCount ?? 0} reviews)</span>
+            {reviewCount > 0 && <span className="text-xs text-ink-400">({reviewCount} reviews)</span>}
           </div>
           <span className="h-4 w-px bg-ink-200"/>
           <span className="text-xs text-ink-500">{product.totalSold ?? 0} sold</span>
@@ -240,7 +260,7 @@ export function ProductDetail({ product }) {
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <QuantityStepper value={quantity} onChange={setQuantity} min={1} max={Math.max(1, stock)}/>
           <Button size="lg" onClick={handleAdd} loading={busy} disabled={stock === 0} className="min-w-48">
-            {stock === 0 ? "Sold out" : "Add to bag"}
+            {stock === 0 ? "Out of Stock" : "Add to bag"}
           </Button>
           <Button size="lg" variant="outline" onClick={handleOrderNow} disabled={stock === 0 || busy} className="min-w-36">
             Order now
@@ -252,8 +272,8 @@ export function ProductDetail({ product }) {
 
         <div className="mt-7 grid grid-cols-1 gap-3 rounded-2xl bg-brand-50/70 p-4 sm:grid-cols-3">
           {[
-            { icon: Truck, title: "Fast delivery", text: "Islandwide shipping" },
-            { icon: ShieldCheck, title: "Secure checkout", text: "COD or card" },
+            { icon: Truck, title: "Fast delivery", text: "Countrywide shipping" },
+            { icon: ShieldCheck, title: "Secure checkout", text: "COD or Mobile Banking" },
             { icon: RotateCcw, title: "Easy returns", text: "7-day window" },
         ].map(({ icon: Icon, title, text }) => (<div key={title} className="flex items-center gap-2.5">
               <Icon className="size-5 shrink-0 text-brand-700"/>

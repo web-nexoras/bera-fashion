@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, Settings, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { UserAvatar } from "@/components/shared/user-avatar";
@@ -52,6 +52,10 @@ export function ProfileMenu({ size = "sm", align = "right", className }) {
 
   if (!user) return null;
 
+  const isAdminLike = ["admin", "owner", "staff"].includes(user.role);
+  const profileHref = isAdminLike ? "/dashboard/settings/profile" : "/account/profile";
+  const settingsHref = isAdminLike ? "/admin/settings" : "/account/settings";
+
   const handleLogout = async () => {
     setOpen(false);
     await logout();
@@ -86,7 +90,17 @@ export function ProfileMenu({ size = "sm", align = "right", className }) {
         >
           <div className="p-1.5 text-sm">
             <Link
-              href="/dashboard/settings"
+              href={profileHref}
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-[#800000] focus:bg-brand-50 focus:outline-none dark:text-ink-200 dark:hover:bg-ink-800"
+            >
+              <UserRound className="size-4 text-ink-400" />
+              Profile
+            </Link>
+
+            <Link
+              href={settingsHref}
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex items-center gap-2.5 rounded-xl px-3 py-2 font-medium text-ink-700 transition-colors hover:bg-brand-50 hover:text-[#800000] focus:bg-brand-50 focus:outline-none dark:text-ink-200 dark:hover:bg-ink-800"

@@ -13,6 +13,7 @@ import { ThemeProvider } from "@/components/shared/theme-provider";
 import { ProfileMenu } from "@/components/shared/profile-menu";
 import { ProductForm } from "@/features/admin-dashboard/components/ProductForm";
 import { ManualPayModal } from "@/components/store/manual-pay-modal";
+import { ProductCard } from "@/components/store/product-card";
 import {
   canTransitionOrderStatus,
   getAllowedNextOrderStatuses,
@@ -38,6 +39,19 @@ vi.mock("@/features/auth/context/AuthContext.jsx", () => ({
       avatar: null,
     },
     logout: mockLogout,
+  }),
+}));
+
+vi.mock("@/features/cart/context/CartContext.jsx", () => ({
+  useCart: () => ({
+    addItem: vi.fn().mockResolvedValue(true),
+  }),
+}));
+
+vi.mock("@/features/wishlist/context/WishlistContext.jsx", () => ({
+  useWishlist: () => ({
+    isWishlisted: () => false,
+    toggleWishlist: vi.fn().mockResolvedValue(true),
   }),
 }));
 
@@ -102,7 +116,7 @@ describe("UserAvatar", () => {
 });
 
 describe("ProfileMenu", () => {
-  it("opens clean dropdown with only Settings and Logout and closes on Escape", async () => {
+  it("opens clean dropdown with strictly Profile, Settings, and Logout and closes on Escape", async () => {
     const user = userEvent.setup();
     render(
       <ThemeProvider>
@@ -115,10 +129,13 @@ describe("ProfileMenu", () => {
 
     expect(screen.getByRole("menu")).toBeInTheDocument();
     const menuItems = screen.getAllByRole("menuitem");
-    expect(menuItems).toHaveLength(2);
-    expect(screen.getByRole("menuitem", { name: /^settings$/i })).toHaveAttribute("href", "/dashboard/settings");
+    expect(menuItems).toHaveLength(3);
+    expect(screen.getByRole("menuitem", { name: /^profile$/i })).toHaveAttribute(
+      "href",
+      "/dashboard/settings/profile",
+    );
+    expect(screen.getByRole("menuitem", { name: /^settings$/i })).toHaveAttribute("href", "/admin/settings");
     expect(screen.getByRole("menuitem", { name: /^logout$/i })).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: /my profile/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /^billing$/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /admin console/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/^admin$/i)).not.toBeInTheDocument();
@@ -232,5 +249,52 @@ describe("ManualPayModal & orderStateMachine", () => {
 
     configSpy.mockRestore();
     submitSpy.mockRestore();
+  });
+});
+
+describe("ProductCard stars, visible stock count, and Out of Stock overlay", () => {
+  const baseProduct = {
+    _id: "507f1f77bcf86cd799439022",
+    name: "Maroon Merino Cardigan",
+    slug: "maroon-merino-cardigan",
+    basePrice: 2450,
+    averageRating: 0,
+    images: [],
+  };
+
+  it("shows 5.0 stars by default, renders exact available stock count, and shows Out of Stock over the image when depleted", () => {
+    const { rerender } = render(
+      <ProductCard
+        product={{
+          ...baseProduct,
+          variants: [{ _id: "v1", stock: 12, price: 2450, isActive: true }],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("product-star-rating")).toHaveTextContent("5.0");
+    expect(screen.getByTestId("product-stock-count")).toHaveTextContent("In stock (12)");
+    expect(screen.queryByTestId("product-out-of-stock-overlay")).not.toBeInTheDocument();
+
+    rerender(
+      <ProductCard
+        product={{
+          ...baseProduct,
+          variants: [{ _id: "v1", stock: 3, price: 2450, isActive: true }],
+        }}
+      />,
+    );
+    expect(screen.getByTestId("product-stock-count")).toHaveTextContent("Only 3 left in stock");
+
+    rerender(
+      <ProductCard
+        product={{
+          ...baseProduct,
+          variants: [{ _id: "v1", stock: 0, price: 2450, isActive: true }],
+        }}
+      />,
+    );
+    expect(screen.getByTestId("product-out-of-stock-overlay")).toHaveTextContent("Out of Stock");
+    expect(screen.getByTestId("product-stock-count")).toHaveTextContent("Out of Stock (0)");
   });
 });

@@ -89,6 +89,8 @@ test.describe("BERA Fashion E2E Suite", () => {
 
     await page.goto("/products");
     await expect(page.getByText(/Crimson Cable-Knit/i).first()).toBeVisible();
+    await expect(page.getByTestId("product-star-rating").first()).toContainText(/\d\.\d/);
+    await expect(page.getByTestId("product-stock-count").first()).toBeVisible();
     await snap(page, testInfo.project.name, "products");
 
     await page.goto("/non-existent-winter-page-404");
@@ -113,6 +115,12 @@ test.describe("BERA Fashion E2E Suite", () => {
     const tracker = trackBrowserErrors(page);
 
     await signInViaUi(page, "rafi.berademo@gmail.com", "Customer@123456");
+
+    // Storefront profile avatar navigates customer directly to /account dashboard without opening a dropdown
+    await page.goto("/");
+    await page.getByRole("link", { name: /go to dashboard/i }).click();
+    await expect(page).toHaveURL(/\/account(\/|$)/);
+
     await page.goto("/dashboard/settings/profile");
     await expect(page.getByRole("heading", { name: /Profile & security/i })).toBeVisible();
     await snap(page, testInfo.project.name, "profile-light");
@@ -138,7 +146,8 @@ test.describe("BERA Fashion E2E Suite", () => {
     await page.getByRole("button", { name: /open profile menu/i }).first().click();
     const menu = page.getByRole("menu", { name: /account menu/i });
     await expect(menu).toBeVisible();
-    await expect(page.getByRole("menuitem")).toHaveCount(2);
+    await expect(page.getByRole("menuitem")).toHaveCount(3);
+    await expect(page.getByRole("menuitem", { name: /^profile$/i })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: /^settings$/i })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: /^logout$/i })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -158,6 +167,21 @@ test.describe("BERA Fashion E2E Suite", () => {
     const tracker = trackBrowserErrors(page);
 
     await signInViaUi(page, "berademo.admin@gmail.com", "Admin@123456");
+
+    // Storefront profile avatar navigates admin directly to /admin dashboard
+    await page.goto("/");
+    await page.getByRole("link", { name: /go to dashboard/i }).click();
+    await expect(page).toHaveURL(/\/admin(\/|$)/);
+
+    // Inside admin dashboard, clicking profile avatar shows strictly Profile, Settings, and Logout
+    await page.getByRole("button", { name: /open profile menu/i }).first().click();
+    await expect(page.getByRole("menu", { name: /account menu/i })).toBeVisible();
+    await expect(page.getByRole("menuitem")).toHaveCount(3);
+    await expect(page.getByRole("menuitem", { name: /^profile$/i })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /^settings$/i })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /^logout$/i })).toBeVisible();
+    await page.keyboard.press("Escape");
+
     for (const adminRoute of [
       "/admin",
       "/admin/analytics",
@@ -465,6 +489,7 @@ test.describe("BERA Fashion E2E Suite", () => {
       pageA.goto("http://127.0.0.1:3055/products/last-unit-cashmere-cardigan"),
       pageB.goto("http://127.0.0.1:3055/products/last-unit-cashmere-cardigan"),
     ]);
+    await expect(pageA.getByText(/Only 1 left in stock/i).first()).toBeVisible();
 
     await Promise.all([
       pageA.getByRole("button", { name: /add to bag|add to cart/i }).first().click(),
@@ -507,6 +532,13 @@ test.describe("BERA Fashion E2E Suite", () => {
     const urlB = pageB.url();
     const successCount = [/\/account\/orders\//.test(urlA), /\/account\/orders\//.test(urlB)].filter(Boolean).length;
     expect(successCount).toBe(1);
+
+    // After the last unit is sold, both product detail and product catalog card show "Out of Stock" on top of the product
+    await pageA.goto("http://127.0.0.1:3055/products/last-unit-cashmere-cardigan");
+    await expect(pageA.getByRole("main").getByTestId("detail-out-of-stock-overlay")).toHaveText("Out of Stock");
+    await pageA.goto("http://127.0.0.1:3055/products?search=Last-Unit");
+    await expect(pageA.getByRole("main").getByTestId("product-out-of-stock-overlay").first()).toHaveText("Out of Stock");
+    await expect(pageA.getByRole("main").getByTestId("product-stock-count").first()).toHaveText("Out of Stock (0)");
 
     await ctxA.close();
     await ctxB.close();

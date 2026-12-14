@@ -2,7 +2,7 @@ import { AdminSidebar } from "@/features/admin-dashboard/components/AdminSidebar
 import { AdminTopbar } from "@/features/admin-dashboard/components/AdminTopbar";
 import { AccountSidebar } from "@/features/user-dashboard/components/AccountSidebar";
 import { AccountTopbar } from "@/features/user-dashboard/components/AccountTopbar";
-import { isAdmin } from "@/lib/api/session";
+import { isStaffOrAdmin } from "@/lib/api/session";
 import { requireUser } from "@/lib/auth";
 
 export const metadata = {
@@ -13,7 +13,7 @@ export const metadata = {
 export default async function DashboardLayout({ children }) {
   const session = await requireUser("/dashboard/settings/profile");
 
-  if (isAdmin(session.user)) {
+  if (isStaffOrAdmin(session.user)) {
     return (
       <div className="min-h-screen bg-canvas">
         <AdminSidebar />

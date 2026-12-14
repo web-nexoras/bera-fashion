@@ -2,9 +2,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Heart, Menu, Search, ShoppingBag, UserRound, X, LayoutDashboard } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, UserRound, X } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
-import { ProfileMenu } from "@/components/shared/profile-menu";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
@@ -25,6 +24,7 @@ export function StoreHeader({ categories = [] }) {
     const pathname = usePathname();
     const router = useRouter();
     const { user } = useAuth();
+    const dashboardHref = ["admin", "owner", "staff"].includes(user?.role) ? "/admin" : "/account";
     const { summary } = useCart();
     const { count: wishlistCount } = useWishlist();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -77,9 +77,14 @@ export function StoreHeader({ categories = [] }) {
               <Search className="size-5"/>
             </button>
             {user ? (
-              <div className="hidden sm:block">
-                <ProfileMenu size="sm" />
-              </div>
+              <Link
+                href={dashboardHref}
+                aria-label="Go to dashboard"
+                title="Go to dashboard"
+                className="inline-flex items-center rounded-full p-0.5 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A24B]"
+              >
+                <UserAvatar src={user.avatar} name={user.name} size="sm" online />
+              </Link>
             ) : (
               <Link href="/sign-in" className="hidden rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:block" title="Sign in">
                 <UserRound className="size-5"/>
@@ -119,7 +124,7 @@ export function StoreHeader({ categories = [] }) {
                 {category.name}
               </Link>))}
             <div className="mt-4 flex gap-2 pb-4">
-              {user ? (<Link href={user.role === "admin" ? "/admin" : "/account"} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white">
+              {user ? (<Link href={dashboardHref} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white">
                   <UserAvatar src={user.avatar} name={user.name} size="sm" showStatus={false} className="ring-white/40"/> Dashboard
                 </Link>) : (<>
                   <Link href="/sign-in" className="flex-1 rounded-xl border border-ink-200 py-2.5 text-center text-sm font-semibold">
