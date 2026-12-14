@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { API_TIMEOUT_MS, AUTH_COOKIE, invalidateBackendCache, resolvedBackendUrl } from "@/lib/api/config";
 import { toEnvelope } from "@/lib/api/server";
-import { decodeSession, encodeSession, isStaffOrAdmin } from "@/lib/api/session";
+import { decodeSession, encodeSession, isAdmin } from "@/lib/api/session";
 
 export async function forwardAdminOrderBadgeRequest(request, method, backendSubPath) {
   const cookieStore = await cookies();
@@ -14,7 +14,7 @@ export async function forwardAdminOrderBadgeRequest(request, method, backendSubP
       { status: 401 },
     );
   }
-  if (!isStaffOrAdmin(session.user)) {
+  if (!isAdmin(session.user)) {
     return NextResponse.json(
       { success: false, message: "Administrator access required.", data: null },
       { status: 403 },

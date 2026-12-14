@@ -1,1 +1,5 @@
-export { default } from "@/features/admin-dashboard/pages/reports/AdminReportsPage";
+import { redirect } from "next/navigation";
+
+export default function AdminAnalyticsPage() {
+  redirect("/admin/reports");
+}

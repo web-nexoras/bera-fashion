@@ -460,12 +460,7 @@ function ManualPayModalBody({
                     </li>
                     <li>Enter your Order Reference in Reference if prompted, then copy your Transaction ID below.</li>
                   </ol>
-                  <p className="pt-1 text-ink-600">
-                    বাংলায়: আপনার {activeManual.name} অ্যাপ থেকে <strong>Send Money</strong> অপশনে গিয়ে{" "}
-                    <strong>{activeManual.number}</strong> নম্বরে ঠিক <strong>{formatBDT(amountDue)}</strong> পাঠান এবং নিচে Transaction ID (TrxID) লিখুন।
-                  </p>
                   {activeManual.instructionsEn && <p className="pt-1 text-ink-600">{activeManual.instructionsEn}</p>}
-                  {activeManual.instructionsBn && <p className="text-ink-600">{activeManual.instructionsBn}</p>}
                 </div>
 
                 <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] leading-4 text-amber-950">

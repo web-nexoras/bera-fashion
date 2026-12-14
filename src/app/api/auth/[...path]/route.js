@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, invalidateBackendCache, resolvedBackendUrl } from "@/lib/api/config";
 import { decodeSession, encodeSession } from "@/lib/api/session";
 import { toEnvelope } from "@/lib/api/server";
+import { normalizeUserRole } from "@/lib/roles";
 import {
   firstIssue,
   forgotPasswordSchema,
@@ -214,7 +215,7 @@ export async function POST(request, context) {
     const data = envelope.data;
     if (data.user && data.accessToken) {
       const session = {
-        user: data.user,
+        user: normalizeUserRole(data.user),
         accessToken: data.accessToken,
         ...(data.refreshToken ? { refreshToken: data.refreshToken } : {}),
       };

@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { AUTH_COOKIE, SESSION_ID_COOKIE } from "./config";
+import { normalizeUserRole } from "@/lib/roles";
 export function encodeSession(session) {
     const payload = Buffer.from(JSON.stringify({
         ...session,
@@ -20,6 +21,7 @@ export function decodeSession(value) {
         if (!parsed.user?._id || !parsed.user.role || !parsed.accessToken ||
             !Number.isFinite(parsed.expiresAt) || parsed.expiresAt <= Date.now())
             return null;
+        parsed.user = normalizeUserRole(parsed.user);
         return parsed;
     }
     catch {
@@ -45,12 +47,6 @@ export async function getSessionId() {
     const cookieStore = await cookies();
     return cookieStore.get(SESSION_ID_COOKIE)?.value;
 }
-export function isOwner(user) {
-    return user?.role === "owner";
-}
 export function isAdmin(user) {
-    return user?.role === "admin" || user?.role === "owner";
-}
-export function isStaffOrAdmin(user) {
-    return user?.role === "staff" || user?.role === "admin" || user?.role === "owner";
+    return user?.role === "admin";
 }

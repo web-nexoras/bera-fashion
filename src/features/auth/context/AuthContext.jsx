@@ -2,13 +2,19 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { getSession, logout as logoutRequest, signin, signup } from "@/api/auth.js";
+import { normalizeUserRole } from "@/lib/roles";
 
 /** @type {import("react").Context<any>} */
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUserState] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const setUser = useCallback((nextUser) => {
+    setUserState((current) => normalizeUserRole(
+      typeof nextUser === "function" ? nextUser(current) : nextUser,
+    ));
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
@@ -19,7 +25,7 @@ export function AuthProvider({ children }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [setUser]);
 
   useEffect(() => {
     let active = true;
@@ -36,14 +42,14 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [setUser]);
 
   const authenticate = useCallback(async (request) => {
     const response = await request;
-    const nextUser = response.data?.user ?? null;
+    const nextUser = normalizeUserRole(response.data?.user ?? null);
     if (response.success) setUser(nextUser);
     return { ok: Boolean(response.success), message: response.message, user: nextUser };
-  }, []);
+  }, [setUser]);
 
   const login = useCallback((email, password) => authenticate(signin({ email, password })), [authenticate]);
   const register = useCallback((input) => authenticate(signup(input)), [authenticate]);
@@ -51,7 +57,7 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     await logoutRequest();
     setUser(null);
-  }, []);
+  }, [setUser]);
 
   const value = useMemo(() => ({
     user,
@@ -62,7 +68,7 @@ export function AuthProvider({ children }) {
     logout,
     refresh,
     setUser,
-  }), [user, isLoading, login, register, logout, refresh]);
+  }), [user, isLoading, login, register, logout, refresh, setUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

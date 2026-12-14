@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { API_TIMEOUT_MS, AUTH_COOKIE, SESSION_ID_COOKIE, invalidateBackendCache, resolvedBackendUrl } from "@/lib/api/config";
 import { toEnvelope } from "@/lib/api/server";
-import { decodeSession, encodeSession, isStaffOrAdmin } from "@/lib/api/session";
+import { decodeSession, encodeSession, isAdmin } from "@/lib/api/session";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 async function forward(request, context) {
@@ -42,7 +42,7 @@ async function forward(request, context) {
     if (requiresAccount && (!session || session.user?.isBlocked)) {
         return NextResponse.json({ success: false, message: "Please sign in to continue.", data: null }, { status: 401 });
     }
-    if (requiresAdmin && (!isStaffOrAdmin(session?.user) || session?.user?.isBlocked)) {
+    if (requiresAdmin && (!isAdmin(session?.user) || session?.user?.isBlocked)) {
         return NextResponse.json({ success: false, message: "Administrator access required.", data: null }, { status: 403 });
     }
     let envelope;

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -34,7 +35,7 @@ export function OwnerPaymentMethodsSection({
   recentPaymentAuditLogs = [],
 }) {
   const queryClient = useQueryClient();
-  const isOwner = userRole === "owner";
+  const isAdmin = userRole === "admin";
   const [editTarget, setEditTarget] = useState(null);
   const [numberInput, setNumberInput] = useState("");
   const [accountType, setAccountType] = useState("Personal");
@@ -116,7 +117,7 @@ export function OwnerPaymentMethodsSection({
       return;
     }
     if (!currentPassword) {
-      toast.error("Re-enter your Owner password to confirm.");
+      toast.error("Re-enter your Admin password to confirm.");
       return;
     }
 
@@ -139,7 +140,7 @@ export function OwnerPaymentMethodsSection({
         toast.error(res?.data?.message || "Could not submit payment setting update.");
         return;
       }
-      toast.success(res.data.message || "Confirmation email sent to Owner.");
+      toast.success(res.data.message || "Confirmation email sent to Admin.");
       setEditTarget(null);
       await queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
     } finally {
@@ -150,16 +151,16 @@ export function OwnerPaymentMethodsSection({
   return (
     <Card>
       <CardHeader
-        title="Manual Mobile Banking Payments (Owner Only)"
-        description="bKash, Nagad and Rocket Send Money / Bangla QR settings. Changes require Owner password re-entry + 30-minute email confirmation link."
+        title="Manual Mobile Banking Payments (Admin Only)"
+        description="bKash, Nagad and Rocket Send Money / Bangla QR settings. Changes require Admin password re-entry + 30-minute email confirmation link."
         action={
           paymentSettingsMeta?.locked ? (
             <Badge tone="danger" dot>
               Locked
             </Badge>
-          ) : isOwner ? (
+          ) : isAdmin ? (
             <Badge tone="brand" dot>
-              Owner Control
+              Admin Control
             </Badge>
           ) : (
             <Badge tone="neutral">Masked View Only</Badge>
@@ -186,17 +187,17 @@ export function OwnerPaymentMethodsSection({
             <div>
               <p className="font-bold">Payment settings are locked</p>
               <p className="mt-0.5">
-                An Owner triggered the &ldquo;This wasn&apos;t me&rdquo; security lock. Existing active payment numbers remain safe; edits are blocked until unlocked by system administration.
+                An Admin triggered the &ldquo;This wasn&apos;t me&rdquo; security lock. Existing active payment numbers remain safe; edits are blocked until unlocked by system administration.
               </p>
             </div>
           </div>
         )}
 
-        {!isOwner && (
+        {!isAdmin && (
           <div className="flex items-center gap-2.5 rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-xs text-ink-600">
             <Lock className="size-4 shrink-0 text-ink-500" />
             <span>
-              Viewing masked numbers only. Only an account with the <strong>Owner</strong> role can add or edit mobile banking receiving numbers or QR codes.
+              Viewing masked numbers only. Only an <strong>Admin</strong> can add or edit mobile banking receiving numbers or QR codes.
             </span>
           </div>
         )}
@@ -207,14 +208,14 @@ export function OwnerPaymentMethodsSection({
             <span>
               Last changed by{" "}
               <strong className="text-ink-900">
-                {paymentSettingsMeta.lastChangedByName || paymentSettingsMeta.lastChangedByEmail || "Owner"}
+                {paymentSettingsMeta.lastChangedByName || paymentSettingsMeta.lastChangedByEmail || "Admin"}
               </strong>{" "}
               on <strong className="text-ink-900">{formatDateTime(paymentSettingsMeta.lastChangedAt)}</strong>
             </span>
           </div>
         )}
 
-        {isOwner && pendingPaymentChanges.length > 0 && (
+        {isAdmin && pendingPaymentChanges.length > 0 && (
           <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-900">
               <Clock className="size-3.5" /> Pending Email Confirmations ({pendingPaymentChanges.length})
@@ -275,7 +276,7 @@ export function OwnerPaymentMethodsSection({
                   )}
                 </div>
 
-                {isOwner && (
+                {isAdmin && (
                   <div className="mt-4 pt-3 border-t border-ink-100">
                     <Button
                       type="button"
@@ -294,7 +295,7 @@ export function OwnerPaymentMethodsSection({
           })}
         </div>
 
-        {isOwner && recentPaymentAuditLogs.length > 0 && (
+        {isAdmin && recentPaymentAuditLogs.length > 0 && (
           <div className="space-y-2 pt-2">
             <p className="text-xs font-bold uppercase tracking-wider text-ink-500">Recent Payment Security Audit Log</p>
             <div className="max-h-52 overflow-y-auto rounded-xl border border-ink-100">
@@ -331,7 +332,7 @@ export function OwnerPaymentMethodsSection({
         open={Boolean(editTarget)}
         onClose={() => !submitting && setEditTarget(null)}
         title={editTarget ? `Configure ${editTarget.name}` : "Configure Payment Method"}
-        description="Pending changes are sent to your Owner email and go live only after clicking the 30-minute confirmation link."
+        description="Pending changes are sent to your Admin email and go live only after clicking the 30-minute confirmation link."
         size="md"
       >
         {editTarget && (
@@ -363,12 +364,12 @@ export function OwnerPaymentMethodsSection({
                 maxLength={600}
               />
             </Field>
-            <Field label="Instructions (Bangla, optional)">
+            <Field label="Additional payment instructions (optional)">
               <Textarea
                 rows={2}
                 value={instructionsBn}
                 onChange={(e) => setInstructionsBn(e.target.value)}
-                placeholder="অ্যাপ থেকে Send Money করে সঠিক টাকা পাঠান এবং অর্ডার নম্বর রেফারেন্স দিন।"
+                placeholder="Send the exact amount and include your order number as the payment reference."
                 maxLength={600}
               />
             </Field>
@@ -413,7 +414,7 @@ export function OwnerPaymentMethodsSection({
               />
             </label>
 
-            <Field label="Re-enter Owner password" required>
+            <Field label="Re-enter Admin password" required>
               <Input
                 type="password"
                 value={currentPassword}
@@ -422,6 +423,13 @@ export function OwnerPaymentMethodsSection({
                 required
               />
             </Field>
+            <p className="-mt-3 text-xs leading-5 text-ink-500">
+              Signed in with Google and don&apos;t have a password yet?{" "}
+              <Link href="/forgot-password" className="font-semibold text-brand-700 hover:underline">
+                Set one using password recovery
+              </Link>
+              , then return here to confirm this change.
+            </p>
 
             <div className="flex justify-end gap-2 border-t border-ink-100 pt-3">
               <Button type="button" variant="outline" onClick={() => setEditTarget(null)} disabled={submitting}>

@@ -165,9 +165,9 @@ export function AdminOrderDetailModal({ detail, setDetail, userRole, onRefresh }
               <Button type="button" size="sm" variant="outline" loading={archiving} onClick={() => void handleToggleArchive()}>
                 {detail.isArchived ? <><ArchiveRestore className="size-3.5" /> Restore</> : <><Archive className="size-3.5" /> Archive</>}
               </Button>
-              {userRole === "owner" && !isPermanentDeleteBlocked && (
+              {userRole === "admin" && !isPermanentDeleteBlocked && (
                 <Button type="button" size="sm" variant="danger" onClick={() => { setDeleteReason(""); setDeleteOpen(true); }}>
-                  <Trash2 className="size-3.5" /> Delete (Owner)
+                  <Trash2 className="size-3.5" /> Delete permanently
                 </Button>
               )}
             </div>
@@ -186,7 +186,7 @@ export function AdminOrderDetailModal({ detail, setDetail, userRole, onRefresh }
           {deleteOpen && (
             <form onSubmit={handleOwnerDelete} className="space-y-3 rounded-xl border border-red-300 bg-red-50/70 p-4">
               <p className="flex items-center gap-2 text-xs font-bold text-red-900">
-                <ShieldAlert className="size-4" /> Owner Permanent Delete (Never-Paid Orders Only)
+                <ShieldAlert className="size-4" /> Permanent Admin Delete (Never-Paid Orders Only)
               </p>
               <Input
                 value={deleteReason}

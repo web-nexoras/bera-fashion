@@ -19,6 +19,8 @@ import { ErrorState, Skeleton } from "@/components/ui/feedback";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { PageHeading } from "@/components/ui/section-heading";
+import { Pagination } from "@/components/ui/pagination";
+import { paginationFor } from "@/features/admin-dashboard/api/adminQuery";
 import { cn, safeImageSrc, slugify } from "@/lib/utils";
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -36,6 +38,7 @@ export default function AdminBrandsPage() {
   const action = useAdminAction();
 
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [target, setTarget] = useState(null);
@@ -66,6 +69,8 @@ export default function AdminBrandsPage() {
       return !term || name.includes(term) || slug.includes(term);
     });
   }, [brands, search]);
+  const pagination = paginationFor(filtered.length, page, 10);
+  const rows = filtered.slice((pagination.page - 1) * 10, pagination.page * 10);
 
   const resetLogoState = () => {
     if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
@@ -227,7 +232,7 @@ export default function AdminBrandsPage() {
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-400" />
               <Input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                 placeholder="Search brands"
                 className="pl-10"
                 aria-label="Search brands"
@@ -242,7 +247,7 @@ export default function AdminBrandsPage() {
               { key: "status", label: "Status" },
               { key: "actions", label: "Actions", align: "right" },
             ]}
-            rows={filtered.map((brand) => ({
+            rows={rows.map((brand) => ({
               name: (
                 <div className="flex items-center gap-3">
                   {brand.logo ? (
@@ -291,6 +296,7 @@ export default function AdminBrandsPage() {
             }))}
             empty="No brands found. Add your first brand partner."
           />
+          <div className="border-t border-ink-100 px-4 py-3 dark:border-ink-800"><Pagination pagination={pagination} onPage={setPage} /></div>
         </Card>
       )}
 

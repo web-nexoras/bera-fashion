@@ -169,7 +169,7 @@ export function ProductCard({ product, priority = false }) {
                   totalStock <= 5 ? "bg-amber-500" : "bg-emerald-500",
                 )}
               />
-              {totalStock <= 5 ? `Only ${totalStock} left in stock` : `In stock (${totalStock})`}
+              {totalStock > 0 ? "In stock" : "Out of stock"}
             </span>
           ) : (
             <span

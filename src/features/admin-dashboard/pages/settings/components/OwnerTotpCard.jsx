@@ -20,7 +20,7 @@ export function OwnerTotpCard({ role, totpEnabled, onStatusChanged }) {
   const [code, setCode] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
 
-  if (role !== "owner") return null;
+  if (role !== "admin") return null;
 
   const startSetup = async () => {
     setLoadingSetup(true);
@@ -53,7 +53,7 @@ export function OwnerTotpCard({ role, totpEnabled, onStatusChanged }) {
         toast.error(res?.data?.message || "Could not enable 2-step verification.");
         return;
       }
-      toast.success("Owner 2-step verification (TOTP) enabled.");
+      toast.success("Admin 2-step verification (TOTP) enabled.");
       setSetupOpen(false);
       setSetupData(null);
       setCode("");
@@ -100,9 +100,9 @@ export function OwnerTotpCard({ role, totpEnabled, onStatusChanged }) {
           <div className="flex items-start gap-3">
             <ShieldAlert className="mt-0.5 size-5 shrink-0 text-amber-700" />
             <div>
-              <p className="text-sm font-bold">Enable 2-Step Verification (TOTP) on your Owner account</p>
+              <p className="text-sm font-bold">Enable 2-Step Verification (TOTP) on your Admin account</p>
               <p className="mt-0.5 text-xs text-amber-900/90">
-                Your Owner account controls store payment receiving numbers and order deletions. Protect it with an authenticator app.
+                Your Admin account controls store payment receiving numbers and order deletions. Protect it with an authenticator app.
               </p>
             </div>
           </div>
@@ -114,8 +114,8 @@ export function OwnerTotpCard({ role, totpEnabled, onStatusChanged }) {
 
       <Card>
         <CardHeader
-          title="Owner 2-Step Verification (TOTP)"
-          description="Authenticator app protection recommended for all Owner accounts"
+          title="Admin 2-Step Verification (TOTP)"
+          description="Authenticator app protection recommended for all Admin accounts"
           action={
             totpEnabled ? (
               <Badge tone="success" dot>
@@ -137,7 +137,7 @@ export function OwnerTotpCard({ role, totpEnabled, onStatusChanged }) {
             )}
             <span>
               {totpEnabled
-                ? "Authenticator app TOTP protection is active for your Owner account."
+                ? "Authenticator app TOTP protection is active for your Admin account."
                 : "2-step verification is not enabled yet."}
             </span>
           </div>
@@ -162,7 +162,7 @@ export function OwnerTotpCard({ role, totpEnabled, onStatusChanged }) {
         </CardBody>
       </Card>
 
-      <Modal open={setupOpen} onClose={() => !submitting && setSetupOpen(false)} title="Enable Owner 2-Step Verification" size="sm">
+      <Modal open={setupOpen} onClose={() => !submitting && setSetupOpen(false)} title="Enable Admin 2-Step Verification" size="sm">
         <form onSubmit={handleEnable} className="space-y-4">
           <p className="text-xs leading-5 text-ink-600">
             Scan this QR code with Google Authenticator, Authy, or 1Password, then enter the 6-digit code and your current password.
@@ -186,7 +186,7 @@ export function OwnerTotpCard({ role, totpEnabled, onStatusChanged }) {
               required
             />
           </Field>
-          <Field label="Current Owner password" required>
+          <Field label="Current Admin password" required>
             <Input
               type="password"
               value={currentPassword}
@@ -218,7 +218,7 @@ export function OwnerTotpCard({ role, totpEnabled, onStatusChanged }) {
               required
             />
           </Field>
-          <Field label="Current Owner password" required>
+          <Field label="Current Admin password" required>
             <Input
               type="password"
               value={currentPassword}

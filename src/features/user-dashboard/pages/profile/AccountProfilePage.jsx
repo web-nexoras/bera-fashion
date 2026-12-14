@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   Camera,
   CheckCircle2,
@@ -76,6 +77,7 @@ async function renderCroppedAvatarBlob(imageSrc, zoom = 1) {
 }
 
 export default function AccountProfilePage() {
+  const pathname = usePathname();
   const { user, setUser } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -322,7 +324,11 @@ export default function AccountProfilePage() {
                 <h2 className="font-display text-xl font-bold text-ink-900 dark:text-white">
                   {displayName}
                 </h2>
-                <Badge tone="gold">{profile?.role === "admin" ? "Admin" : "Customer"}</Badge>
+                <Badge tone="gold">
+                  {pathname.startsWith("/dashboard/") || user?.role === "admin" || profile?.role === "admin"
+                    ? "Admin"
+                    : "Customer"}
+                </Badge>
               </div>
               <p className="mt-0.5 text-sm text-ink-500">{displayEmail}</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">

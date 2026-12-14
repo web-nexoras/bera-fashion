@@ -12,7 +12,6 @@ const groups = [
         heading: "Overview",
         items: [
             { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-            { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
             { href: "/admin/reports", label: "Reports", icon: BarChart3 },
         ],
     },

@@ -13,6 +13,7 @@ import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { GoogleAuthButton } from "@/features/auth/components/GoogleAuthButton.jsx";
 import { resendOtp, verifyOtp } from "@/api/auth.js";
 import { loginSchema } from "@/lib/validation";
+import { normalizeRole } from "@/lib/roles";
 
 function safeNext(value) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
@@ -49,8 +50,9 @@ function LoginForm() {
 
   const completeNavigation = (user) => {
     const requested = safeNext(searchParams.get("next"));
-    const isAdmin = user?.role === "admin";
-    router.push(requested ?? (isAdmin ? "/admin" : "/account"));
+    const isAdminLike = normalizeRole(user?.role) === "admin";
+    const requestedAccountPage = requested === "/account" || requested?.startsWith("/account/");
+    router.push(isAdminLike && requestedAccountPage ? "/admin" : requested ?? (isAdminLike ? "/admin" : "/account"));
     router.refresh();
   };
 

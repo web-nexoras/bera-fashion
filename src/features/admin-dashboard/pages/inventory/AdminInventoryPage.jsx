@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PackageSearch, Search, SlidersHorizontal } from "lucide-react";
-import { asArray, useAdminAction, useAdminList } from "@/features/admin-dashboard/api/adminQuery";
+import { asArray, paginationFor, useAdminAction, useAdminList } from "@/features/admin-dashboard/api/adminQuery";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { Modal } from "@/components/ui/modal";
 import { Tabs } from "@/components/ui/tabs";
 import { PageHeading } from "@/components/ui/section-heading";
 import { titleCase } from "@/lib/utils";
+import { Pagination } from "@/components/ui/pagination";
 export default function AdminInventoryPage() {
     const queryClient = useQueryClient();
     const { data } = useAdminList(["admin", "inventory"], "inventory?limit=100");
@@ -21,6 +22,7 @@ export default function AdminInventoryPage() {
     const [overrides, setOverrides] = useState(null);
     const [tab, setTab] = useState("all");
     const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
     const [target, setTarget] = useState(null);
     const [form, setForm] = useState({ quantity: "", type: "increment", notes: "" });
     const items = asArray(overrides ?? data?.items);
@@ -33,6 +35,8 @@ export default function AdminInventoryPage() {
             String(item?.sku ?? "").toLowerCase().includes(term) ||
             String(item.product?.name ?? item.productName ?? "").toLowerCase().includes(term));
     }, [tab, lowStock, outOfStock, items, search]);
+    const pagination = paginationFor(visible.length, page, 10);
+    const pageItems = visible.slice((pagination.page - 1) * 10, pagination.page * 10);
     const openAdjust = (item) => {
         setTarget(item);
         setForm({ quantity: "", type: "increment", notes: "" });
@@ -107,6 +111,7 @@ export default function AdminInventoryPage() {
             </Button>),
         };
         })} empty="No inventory items match this view."/>
+      <div className="border-t border-ink-100 px-4 py-3"><Pagination pagination={pagination} onPage={setPage}/></div>
     </Card>);
     return (<div className="space-y-6">
       <PageHeading title="Inventory" description="Monitor stock levels and adjust quantities across all variants."/>
@@ -130,14 +135,14 @@ export default function AdminInventoryPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="relative w-full max-w-xs">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-400"/>
-              <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search product or SKU" className="pl-10" aria-label="Search inventory"/>
+          <Input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search product or SKU" className="pl-10" aria-label="Search inventory"/>
             </div>
           </div>
-          <Tabs className="mt-3" active={tab} onChange={setTab} items={[
+          <Tabs className="mt-3" active={tab} onChange={(nextTab) => { setTab(nextTab); setPage(1); }} items={[
             { id: "all", label: "All", count: items.length, content: null },
             { id: "low", label: "Low stock", count: lowStock.length, content: null },
             { id: "out", label: "Out of stock", count: outOfStock.length, content: null },
-        ].map((item) => ({ ...item, content: table(visible) }))}/>
+        ].map((item) => ({ ...item, content: table(pageItems) }))}/>
         </CardBody>
       </Card>
 

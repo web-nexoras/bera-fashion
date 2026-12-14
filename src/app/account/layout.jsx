@@ -1,12 +1,15 @@
 import { AccountSidebar } from "@/features/user-dashboard/components/AccountSidebar";
 import { AccountTopbar } from "@/features/user-dashboard/components/AccountTopbar";
 import { requireUser } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { isAdmin } from "@/lib/api/session";
 export const metadata = {
     title: "My Account",
     robots: { index: false, follow: false },
 };
 export default async function AccountLayout({ children }) {
     const session = await requireUser("/account");
+    if (isAdmin(session.user)) redirect("/admin");
     const initialUser = session.user;
     return (<div className="min-h-screen bg-canvas">
       <div className="lg:flex">

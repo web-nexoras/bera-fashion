@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { AUTH_COOKIE, invalidateBackendCache, resolvedBackendUrl } from "@/lib/api/config";
 import { toEnvelope } from "@/lib/api/server";
 import { encodeSession } from "@/lib/api/session";
+import { normalizeUserRole } from "@/lib/roles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ export async function GET(request) {
   }
 
   const session = {
-    user: data.user,
+    user: normalizeUserRole(data.user),
     accessToken: data.accessToken,
     ...(data.refreshToken ? { refreshToken: data.refreshToken } : {}),
   };
@@ -45,7 +46,7 @@ export async function GET(request) {
   const destination =
     nextPath !== "/account"
       ? nextPath
-      : data.user.role === "admin"
+      : session.user.role === "admin"
         ? "/admin"
         : "/account";
 

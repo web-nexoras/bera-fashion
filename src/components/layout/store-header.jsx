@@ -24,7 +24,7 @@ export function StoreHeader({ categories = [] }) {
     const pathname = usePathname();
     const router = useRouter();
     const { user } = useAuth();
-    const dashboardHref = ["admin", "owner", "staff"].includes(user?.role) ? "/admin" : "/account";
+    const dashboardHref = user?.role === "admin" ? "/admin" : "/account";
     const { summary } = useCart();
     const { count: wishlistCount } = useWishlist();
     const [menuOpen, setMenuOpen] = useState(false);

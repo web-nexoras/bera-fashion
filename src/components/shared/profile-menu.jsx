@@ -52,7 +52,7 @@ export function ProfileMenu({ size = "sm", align = "right", className }) {
 
   if (!user) return null;
 
-  const isAdminLike = ["admin", "owner", "staff"].includes(user.role);
+  const isAdminLike = user.role === "admin";
   const profileHref = isAdminLike ? "/dashboard/settings/profile" : "/account/profile";
   const settingsHref = isAdminLike ? "/admin/settings" : "/account/settings";
 

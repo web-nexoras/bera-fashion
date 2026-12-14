@@ -14,7 +14,7 @@ import {
 export function AccountSidebar() {
     const pathname = usePathname();
     const router = useRouter();
-    const { logout } = useAuth();
+    const { logout, user } = useAuth();
     const [open, setOpen] = useState(false);
     useEffect(() => {
         const toggle = () => setOpen((current) => !current);
@@ -26,6 +26,12 @@ export function AccountSidebar() {
             window.removeEventListener("account:close-sidebar", close);
         };
     }, []);
+    useEffect(() => {
+        if (user?.role === "admin") {
+            router.replace("/admin");
+            router.refresh();
+        }
+    }, [router, user?.role]);
     const [renderedPath, setRenderedPath] = useState(pathname);
     if (renderedPath !== pathname) {
         setRenderedPath(pathname);
