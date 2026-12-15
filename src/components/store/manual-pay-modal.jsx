@@ -80,6 +80,7 @@ function ManualPayModalBody({
   onCheckoutSubmit = null,
   initialMethod = "",
   initialError = "",
+  codOnly = false,
 }) {
   const router = useRouter();
   const [config, setConfig] = useState(null);
@@ -305,9 +306,11 @@ function ManualPayModalBody({
     <Modal
       open={true}
       onClose={() => !submitting && onClose(targetOrder, false)}
-      title="Complete Payment"
+      title={codOnly ? "Confirm your order" : "Complete Payment"}
       description={
-        targetOrder?.orderNumber
+        codOnly
+          ? "Cash on Delivery — pay when your parcel arrives."
+          : targetOrder?.orderNumber
           ? `Order ${targetOrder.orderNumber} — Choose a payment option`
           : "Choose how you'd like to pay"
       }
@@ -367,7 +370,7 @@ function ManualPayModalBody({
         ) : (
           <>
             <div role="radiogroup" aria-label="Payment method" className="grid gap-2.5 sm:grid-cols-2">
-              {manualMethods.map((method) => {
+              {!codOnly && manualMethods.map((method) => {
                 const badge = METHOD_BADGES[method.id] || { bg: "bg-[#800000] text-white", short: "MB", label: method.name };
                 const active = selectedMethod === method.id;
                 return (

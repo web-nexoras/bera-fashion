@@ -17,7 +17,6 @@ const links = [
     { href: "/categories", label: "Categories" },
     { href: "/products?isNewArrival=true", label: "New Arrivals" },
     { href: "/about", label: "Our Story" },
-    { href: "/blog", label: "Blog" },
     { href: "/contact", label: "Contact" },
 ];
 export function StoreHeader({ categories = [] }) {

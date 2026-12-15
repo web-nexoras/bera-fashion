@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ImagePlus,
+  Pencil,
   Plus,
   RefreshCw,
   Star,
@@ -45,6 +46,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
   const [variantErrors, setVariantErrors] = useState({});
   const [savingVariant, setSavingVariant] = useState(false);
   const [deletingVariantId, setDeletingVariantId] = useState(null);
+  const [editingVariantId, setEditingVariantId] = useState("");
 
   const replaceInputRef = useRef(null);
   const replaceTargetRef = useRef(null);
@@ -191,7 +193,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
     setVariantForm((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleAddVariant = async (event) => {
+  const handleSaveVariant = async (event) => {
     event.preventDefault();
     if (savingVariant) return;
 
@@ -208,8 +210,8 @@ export function ProductMediaVariants({ product, onUpdated }) {
     else if (price < 0) nextErrors.price = "Price cannot be negative";
     if (regularPrice !== undefined && regularPrice < 0) nextErrors.regularPrice = "Cannot be negative";
     if (costPrice !== undefined && costPrice < 0) nextErrors.costPrice = "Cannot be negative";
-    if (!Number.isFinite(stock)) nextErrors.stock = "Required";
-    else if (!Number.isInteger(stock) || stock < 0) nextErrors.stock = "Must be a non-negative integer";
+    if (!editingVariantId && !Number.isFinite(stock)) nextErrors.stock = "Required";
+    else if (!editingVariantId && (!Number.isInteger(stock) || stock < 0)) nextErrors.stock = "Must be a non-negative integer";
     if (weight !== undefined && weight < 0) nextErrors.weight = "Cannot be negative";
 
     if (Object.keys(nextErrors).length > 0) {
@@ -229,22 +231,22 @@ export function ProductMediaVariants({ product, onUpdated }) {
         sku,
         size: variantForm.size.trim(),
         color: cleanColor,
-        ...(resolvedHex ? { colorCode: resolvedHex } : {}),
+        colorCode: resolvedHex,
         price,
         regularPrice: regularPrice ?? price,
-        stock,
         ...(costPrice !== undefined ? { costPrice } : {}),
         ...(weight !== undefined ? { weight } : {}),
       };
-      const response = await api.post(`/products/${product._id}/variants`, {
-        variants: [variantPayload],
-      });
+      const response = editingVariantId
+        ? await api.put(`/products/${product._id}/variants/${editingVariantId}`, variantPayload)
+        : await api.post(`/products/${product._id}/variants`, { variants: [{ ...variantPayload, stock }] });
       if (!response.data?.success) {
-        const err = new Error(response.data?.message || "Could not add variant");
+        const err = new Error(response.data?.message || (editingVariantId ? "Could not update variant" : "Could not add variant"));
         err.errors = response.data?.errors;
         throw err;
       }
-      toast.success("Variant added");
+      toast.success(editingVariantId ? "Variant updated" : "Variant added");
+      setEditingVariantId("");
       setVariantForm({
         size: "",
         color: "",
@@ -264,6 +266,23 @@ export function ProductMediaVariants({ product, onUpdated }) {
     } finally {
       setSavingVariant(false);
     }
+  };
+
+  const startEditVariant = (variant) => {
+    setEditingVariantId(variant._id);
+    setVariantErrors({});
+    setVariantForm({
+      size: variant.size || "",
+      color: variant.color || "",
+      colorCode: variant.colorCode || "",
+      sku: variant.sku || "",
+      price: String(variant.price ?? ""),
+      regularPrice: String(variant.regularPrice ?? ""),
+      costPrice: String(variant.costPrice ?? ""),
+      stock: String(variant.stock ?? ""),
+      weight: String(variant.weight ?? ""),
+    });
+    document.getElementById("variant-editor")?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   const handleDeleteVariant = async (variantId) => {
@@ -426,7 +445,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
                   <th className="px-3 py-2.5 font-semibold">Size / Color</th>
                   <th className="px-3 py-2.5 font-semibold">Price</th>
                   <th className="px-3 py-2.5 font-semibold">Stock</th>
-                  <th className="px-3 py-2.5 text-right font-semibold">Action</th>
+                  <th className="px-3 py-2.5 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100 dark:divide-ink-800">
@@ -458,6 +477,14 @@ export function ProductMediaVariants({ product, onUpdated }) {
                     <td className="px-3 py-2.5 text-right">
                       <button
                         type="button"
+                        onClick={() => startEditVariant(item)}
+                        className="mr-1 rounded-lg p-1.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700"
+                        aria-label={`Edit variant ${item.sku}`}
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
                         disabled={deletingVariantId === item._id}
                         onClick={() => handleDeleteVariant(item._id)}
                         className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-40"
@@ -473,7 +500,11 @@ export function ProductMediaVariants({ product, onUpdated }) {
           </div>
         )}
 
-        <form onSubmit={handleAddVariant} noValidate className="grid gap-3.5 sm:grid-cols-3">
+        <form id="variant-editor" onSubmit={handleSaveVariant} noValidate className="grid gap-3.5 sm:grid-cols-3">
+          <div className="sm:col-span-3">
+            <h3 className="text-sm font-bold text-ink-900">{editingVariantId ? "Update variant" : "Add a variant"}</h3>
+            {editingVariantId && <p className="mt-1 text-xs text-ink-500">Stock is managed separately from variant details.</p>}
+          </div>
           <Field label="Variant SKU" required error={variantErrors.sku}>
             <Input
               name="variantSku"
@@ -538,7 +569,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
               onChange={(v) => setVarField("costPrice", v)}
             />
           </Field>
-          <Field label="Stock quantity" required error={variantErrors.stock}>
+          {!editingVariantId && <Field label="Stock quantity" required error={variantErrors.stock}>
             <NumberInput
               name="variantStock"
               min={0}
@@ -547,7 +578,7 @@ export function ProductMediaVariants({ product, onUpdated }) {
               value={variantForm.stock}
               onChange={(v) => setVarField("stock", v)}
             />
-          </Field>
+          </Field>}
           <Field label="Weight (grams)" error={variantErrors.weight}>
             <NumberInput
               name="variantWeight"
@@ -565,8 +596,13 @@ export function ProductMediaVariants({ product, onUpdated }) {
               disabled={savingVariant}
               className="w-full"
             >
-              <Plus className="size-4" /> Add variant
+              {editingVariantId ? <><Pencil className="size-4" /> Save changes</> : <><Plus className="size-4" /> Add variant</>}
             </Button>
+            {editingVariantId && <Button type="button" variant="outline" onClick={() => {
+              setEditingVariantId("");
+              setVariantForm({ size: "", color: "", colorCode: "", sku: "", price: "", regularPrice: "", costPrice: "", stock: "", weight: "" });
+              setVariantErrors({});
+            }}>Cancel</Button>}
           </div>
         </form>
       </div>

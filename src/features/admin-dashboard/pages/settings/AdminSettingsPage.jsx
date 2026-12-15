@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Save } from "lucide-react";
-import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useAdminAction, useAdminQuery } from "@/features/admin-dashboard/api/adminQuery";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,8 +11,6 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { NumberInput, formatInitialNumberValue, toRequiredNumber } from "@/components/ui/number-input";
 import { PageHeading } from "@/components/ui/section-heading";
 import { sanitizePhoneInput } from "@/lib/validation";
-import { OwnerTotpCard } from "./components/OwnerTotpCard";
-import { OwnerPaymentMethodsSection } from "./components/OwnerPaymentMethodsSection";
 
 const emptySettings = {
   storeName: "",
@@ -26,15 +23,10 @@ const emptySettings = {
   deliveryChargeOutsideDhaka: "150",
   insideDhakaDistrictsText: "Dhaka",
   insideDhakaAreasText: "",
-  codEnabled: true,
-  sslcommerzEnabled: false,
-  manualPaymentWindowHours: "24",
-  maxManualPaymentAttempts: "5",
   codRequireFirstOrderOtp: false,
   codMaxPerPhonePerDay: "3",
   codMaxPerIpPerDay: "5",
   codAbuseCancellationThreshold: "2",
-  codRequireAdvanceShipping: false,
   newOrderSoundEnabled: true,
   maintenanceMode: false,
 };
@@ -47,7 +39,6 @@ function parseCsvList(text) {
 }
 
 export default function AdminSettingsPage() {
-  const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data } = useAdminQuery(["admin", "settings"], "admin/settings");
   const saveSettings = useAdminAction();
@@ -69,15 +60,10 @@ export default function AdminSettingsPage() {
         ? data.insideDhakaDistricts.join(", ")
         : "Dhaka",
       insideDhakaAreasText: Array.isArray(data.insideDhakaAreas) ? data.insideDhakaAreas.join(", ") : "",
-      codEnabled: data.codEnabled ?? true,
-      sslcommerzEnabled: Boolean(data.sslcommerzFlagEnabled && data.sslcommerzEnabled),
-      manualPaymentWindowHours: formatInitialNumberValue(data.manualPaymentWindowHours ?? 24),
-      maxManualPaymentAttempts: formatInitialNumberValue(data.maxManualPaymentAttempts ?? 5),
       codRequireFirstOrderOtp: Boolean(data.codRequireFirstOrderOtp),
       codMaxPerPhonePerDay: formatInitialNumberValue(data.codMaxPerPhonePerDay ?? 3),
       codMaxPerIpPerDay: formatInitialNumberValue(data.codMaxPerIpPerDay ?? 5),
       codAbuseCancellationThreshold: formatInitialNumberValue(data.codAbuseCancellationThreshold ?? 2),
-      codRequireAdvanceShipping: Boolean(data.codRequireAdvanceShipping),
       newOrderSoundEnabled: data.newOrderSoundEnabled ?? true,
       maintenanceMode: Boolean(data.maintenanceMode),
     });
@@ -93,8 +79,6 @@ export default function AdminSettingsPage() {
     }
     const insideCharge = toRequiredNumber(form.deliveryChargeInsideDhaka);
     const outsideCharge = toRequiredNumber(form.deliveryChargeOutsideDhaka);
-    const paymentWindow = toRequiredNumber(form.manualPaymentWindowHours);
-    const maxAttempts = toRequiredNumber(form.maxManualPaymentAttempts);
     const codPhoneCap = toRequiredNumber(form.codMaxPerPhonePerDay);
     const codIpCap = toRequiredNumber(form.codMaxPerIpPerDay);
     const codAbuseLimit = toRequiredNumber(form.codAbuseCancellationThreshold);
@@ -117,15 +101,10 @@ export default function AdminSettingsPage() {
         ? parseCsvList(form.insideDhakaDistrictsText)
         : ["Dhaka"],
       insideDhakaAreas: parseCsvList(form.insideDhakaAreasText),
-      codEnabled: Boolean(form.codEnabled),
-      ...(data?.sslcommerzFlagEnabled ? { sslcommerzEnabled: Boolean(form.sslcommerzEnabled) } : {}),
-      manualPaymentWindowHours: Number.isFinite(paymentWindow) && paymentWindow >= 1 ? Math.round(paymentWindow) : 24,
-      maxManualPaymentAttempts: Number.isFinite(maxAttempts) && maxAttempts >= 1 ? Math.round(maxAttempts) : 5,
       codRequireFirstOrderOtp: Boolean(form.codRequireFirstOrderOtp),
       codMaxPerPhonePerDay: Number.isFinite(codPhoneCap) && codPhoneCap >= 1 ? Math.round(codPhoneCap) : 3,
       codMaxPerIpPerDay: Number.isFinite(codIpCap) && codIpCap >= 1 ? Math.round(codIpCap) : 5,
       codAbuseCancellationThreshold: Number.isFinite(codAbuseLimit) && codAbuseLimit >= 1 ? Math.round(codAbuseLimit) : 2,
-      codRequireAdvanceShipping: Boolean(form.codRequireAdvanceShipping),
       newOrderSoundEnabled: Boolean(form.newOrderSoundEnabled),
       maintenanceMode: Boolean(form.maintenanceMode),
     };
@@ -144,20 +123,7 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeading title="Settings" description="Configure payments, shipping zones, COD protection, and store identity." />
-
-      <OwnerTotpCard
-        role={user?.role}
-        totpEnabled={Boolean(data?.paymentSettingsMeta?.ownerTotpEnabled)}
-      />
-
-      <OwnerPaymentMethodsSection
-        userRole={user?.role}
-        manualPaymentMethods={data?.manualPaymentMethods}
-        paymentSettingsMeta={data?.paymentSettingsMeta}
-        pendingPaymentChanges={data?.pendingPaymentChanges}
-        recentPaymentAuditLogs={data?.recentPaymentAuditLogs}
-      />
+      <PageHeading title="Settings" description="Configure shipping, COD protection, and store identity." />
 
       <form onSubmit={save} className="space-y-5">
         <Card>
@@ -206,14 +172,8 @@ export default function AdminSettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="COD & Payment Verification Controls" description="Configure Cash on Delivery safeguards, payment expiry window, and alerts" />
+          <CardHeader title="Cash on Delivery" description="Cash on Delivery is the only checkout payment option for now." />
           <CardBody className="grid gap-5 md:grid-cols-3">
-            <Field label="Manual payment window (hours)">
-              <NumberInput min={1} value={form.manualPaymentWindowHours} onChange={(v) => set("manualPaymentWindowHours", v)} placeholder="24" />
-            </Field>
-            <Field label="Max TrxID attempts before lock">
-              <NumberInput min={1} value={form.maxManualPaymentAttempts} onChange={(v) => set("maxManualPaymentAttempts", v)} placeholder="5" />
-            </Field>
             <Field label="COD abuse cancel threshold">
               <NumberInput min={1} value={form.codAbuseCancellationThreshold} onChange={(v) => set("codAbuseCancellationThreshold", v)} placeholder="2" />
             </Field>
@@ -225,13 +185,13 @@ export default function AdminSettingsPage() {
             </Field>
 
             <div className="space-y-3 md:col-span-3">
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 hover:border-[#800000]">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-ink-200 p-4">
                 <span>
                   <span className="block text-sm font-semibold text-ink-800">Cash on delivery (COD)</span>
                   <span className="mt-0.5 block text-xs text-ink-500">Allow customers to pay cash upon delivery.</span>
                 </span>
-                <input type="checkbox" checked={form.codEnabled} onChange={(e) => set("codEnabled", e.target.checked)} className="size-4 accent-[#800000]" />
-              </label>
+                <Badge tone="success" dot>Enabled</Badge>
+              </div>
 
               <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 hover:border-[#800000]">
                 <span>
@@ -243,29 +203,12 @@ export default function AdminSettingsPage() {
 
               <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 hover:border-[#800000]">
                 <span>
-                  <span className="block text-sm font-semibold text-ink-800">Require advance delivery fee for COD</span>
-                  <span className="mt-0.5 block text-xs text-ink-500">Ask COD orders to prepay the shipping charge via bKash/Nagad/Rocket before dispatch.</span>
-                </span>
-                <input type="checkbox" checked={form.codRequireAdvanceShipping} onChange={(e) => set("codRequireAdvanceShipping", e.target.checked)} className="size-4 accent-[#800000]" />
-              </label>
-
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 hover:border-[#800000]">
-                <span>
                   <span className="block text-sm font-semibold text-ink-800">New order notification sound</span>
                   <span className="mt-0.5 block text-xs text-ink-500">Play a chime in the admin console when new orders arrive.</span>
                 </span>
                 <input type="checkbox" checked={form.newOrderSoundEnabled} onChange={(e) => set("newOrderSoundEnabled", e.target.checked)} className="size-4 accent-[#800000]" />
               </label>
 
-              {data?.sslcommerzFlagEnabled && (
-                <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 hover:border-[#800000]">
-                  <span>
-                    <span className="block text-sm font-semibold text-ink-800">SSLCommerz payment gateway</span>
-                    <span className="mt-0.5 block text-xs text-ink-500">Enabled via server env PAYMENT_SSLCOMMERZ_ENABLED=true.</span>
-                  </span>
-                  <input type="checkbox" checked={form.sslcommerzEnabled} onChange={(e) => set("sslcommerzEnabled", e.target.checked)} className="size-4 accent-[#800000]" />
-                </label>
-              )}
             </div>
           </CardBody>
         </Card>

@@ -28,7 +28,6 @@ const groups = [
         title: "Company",
         links: [
             { label: "Our story", href: "/about" },
-            { label: "Journal & blog", href: "/blog" },
             { label: "Contact us", href: "/contact" },
         ],
     },

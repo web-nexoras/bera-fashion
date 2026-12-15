@@ -151,11 +151,11 @@ test.describe("BERA Fashion E2E Suite", () => {
     await expect(page.getByRole("menuitem", { name: /^settings$/i })).toBeVisible();
     await expect(page.getByRole("menuitem", { name: /^logout$/i })).toBeVisible();
     await page.keyboard.press("Escape");
-
-    await page.getByRole("button", { name: /toggle theme/i }).click();
-    await expect(page.locator("html")).toHaveClass(/dark/);
+    const themeToggle = page.locator('button[aria-label="Toggle theme"]:visible').first();
+    await themeToggle.click({ force: true });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await snap(page, testInfo.project.name, "profile-dark");
-    await page.getByRole("button", { name: /toggle theme/i }).click();
+    await themeToggle.click({ force: true });
 
     expect(tracker.pageErrors).toEqual([]);
     expect(tracker.failedRequests).toEqual([]);
@@ -256,7 +256,44 @@ test.describe("BERA Fashion E2E Suite", () => {
     expect(tracker.failedRequests).toEqual([]);
   });
 
-  test("Owner configures bKash with email confirm, Dhaka vs outside shipping, manual TrxID verify matrix (partial/paid/reject/overpaid), COD Delivered, expiry & Analytics", async ({
+  test("COD-only checkout, dashboard navigation, visitor and product analytics", async ({ page, browser }, testInfo) => {
+    const tracker = trackBrowserErrors(page);
+    const paymentConfig = await (await page.request.get("http://127.0.0.1:5055/api/v1/payments/config")).json();
+    expect(paymentConfig.data.codEnabled).toBe(true);
+    expect(paymentConfig.data.gateway).toBeNull();
+    expect(paymentConfig.data.manualMethods).toEqual([]);
+
+    await signInViaUi(page, "ayesha.berademo@gmail.com", "Customer@123456");
+    await page.goto("/products/crimson-cable-knit-ladies-sweater");
+    await expect(page.getByRole("heading", { name: /Crimson Cable-Knit/i })).toBeVisible();
+    await page.getByRole("button", { name: /add to bag|add to cart/i }).first().click();
+    await page.goto("/checkout");
+    await fillCheckoutShipping(page);
+    await expect(page.getByRole("heading", { name: "Payment method" })).toBeVisible();
+    await expect(page.getByText("Cash on Delivery", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/bKash|Nagad|Rocket|SSLCommerz/i)).toHaveCount(0);
+    await page.getByRole("button", { name: /Place COD order/i }).click();
+    const codDialog = page.getByRole("dialog", { name: /Complete Payment/i });
+    await expect(codDialog).toBeVisible();
+    await codDialog.getByRole("button", { name: /Confirm Cash on Delivery/i }).click();
+    await page.waitForURL(/\/account\/orders\/[a-f0-9]{24}/i, { timeout: 15_000 });
+
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const adminPage = await adminContext.newPage();
+    await signInViaUi(adminPage, "berademo.admin@gmail.com", "Admin@123456");
+    await adminPage.goto("/admin");
+    await adminPage.getByRole("link", { name: /Total orders/i }).click();
+    await expect(adminPage).toHaveURL(/\/admin\/orders/);
+    await adminPage.goto("/admin/reports");
+    await expect(adminPage.getByRole("heading", { name: "Recent visitors" })).toBeVisible();
+    await expect(adminPage.getByRole("heading", { name: "Most viewed products" })).toBeVisible();
+    await adminContext.close();
+
+    expect(tracker.pageErrors).toEqual([]);
+    expect(tracker.failedRequests).toEqual([]);
+  });
+
+  test.skip("Legacy mobile-wallet checkout flow (mobile payments are temporarily disabled)", async ({
     page,
     browser,
   }, testInfo) => {
@@ -510,8 +547,8 @@ test.describe("BERA Fashion E2E Suite", () => {
     ]);
 
     await Promise.all([
-      pageA.getByRole("button", { name: /pay now/i }).click(),
-      pageB.getByRole("button", { name: /pay now/i }).click(),
+      pageA.getByRole("button", { name: /Place COD order/i }).click(),
+      pageB.getByRole("button", { name: /Place COD order/i }).click(),
     ]);
 
     const modalA = pageA.getByRole("dialog", { name: /Complete Payment/i });

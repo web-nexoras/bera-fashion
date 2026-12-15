@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
-import { AlertCircle, ArrowLeft, Check, Lock, MapPin, Plus, RotateCcw, ShieldCheck, Smartphone, TicketPercent, Truck, Wallet } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, CreditCard, Lock, Plus, TicketPercent, Truck, Wallet } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext.jsx";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
 import { OrderSummary } from "@/components/store/order-summary";
@@ -41,12 +41,9 @@ const checkoutSchema = z.object({
   notes: z.string().trim().max(500, "Please keep notes under 500 characters").optional(),
 });
 
-function StepHeader({ step, title, description }) {
+function StepHeader({ title, description }) {
   return (
     <div className="flex items-start gap-3 border-b border-ink-100 px-5 py-4">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#800000] text-xs font-bold text-white shadow-soft">
-        {step}
-      </span>
       <div>
         <h2 className="font-display text-lg font-bold text-ink-900">{title}</h2>
         <p className="mt-0.5 text-xs text-ink-500">{description}</p>
@@ -67,7 +64,6 @@ export default function CheckoutPage() {
   const [couponBusy, setCouponBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmValues, setConfirmValues] = useState(null);
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState("cod");
   const [redirectingToOrder, setRedirectingToOrder] = useState(false);
 
   const {
@@ -365,22 +361,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const enabledManualMethods = Array.isArray(paymentConfigQuery.data?.manualMethods)
-    ? paymentConfigQuery.data.manualMethods
-    : [];
-  const codEnabled = paymentConfigQuery.data?.codEnabled !== false;
-  const activePaymentChoice =
-    selectedPaymentMethod === "cod" && codEnabled
-      ? "cod"
-      : enabledManualMethods.some((m) => m.id === selectedPaymentMethod)
-        ? selectedPaymentMethod
-        : enabledManualMethods[0]?.id || (codEnabled ? "cod" : "");
-
-  const METHOD_BRAND_STYLES = {
-    bkash: { badgeBg: "bg-[#E2136E] text-white", short: "bK" },
-    nagad: { badgeBg: "bg-[#F7941D] text-white", short: "NG" },
-    rocket: { badgeBg: "bg-[#8C3494] text-white", short: "RK" },
-  };
+  const activePaymentChoice = "cod";
 
   return (
     <div className="container-x py-10 sm:py-14">
@@ -397,7 +378,7 @@ export default function CheckoutPage() {
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form id="checkout-form" onSubmit={handleSubmit(openReviewPopup)} className="space-y-5" noValidate>
           <Card className="overflow-hidden">
-            <StepHeader step={1} title="Delivery address" description="Choose your division, district, upazila and delivery location." />
+            <StepHeader title="Delivery address" description="Choose your division, district, upazila and delivery location." />
             <CardBody className="space-y-5">
               {isAuthenticated && addresses.length > 0 && (
                 <div>
@@ -552,131 +533,8 @@ export default function CheckoutPage() {
                   Shipping: {formatBDT(displayShipping)}
                 </span>
               </div>
-            </CardBody>
-          </Card>
 
-          <Card className="overflow-hidden">
-            <StepHeader step={2} title="Select payment method" description="Pick Cash on Delivery or a Mobile Banking wallet, then confirm via Pay now." />
-            <CardBody>
-              <div role="radiogroup" aria-label="Checkout payment method" className="grid gap-3 sm:grid-cols-2">
-                {codEnabled && (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={activePaymentChoice === "cod"}
-                    onClick={() => setSelectedPaymentMethod("cod")}
-                    className={cn(
-                      "flex items-start justify-between gap-3 rounded-xl border p-4 text-left transition-all",
-                      activePaymentChoice === "cod"
-                        ? "border-[#800000] bg-brand-50/70 ring-2 ring-[#800000]/20"
-                        : "border-ink-200 bg-white hover:border-[#800000]/50",
-                    )}
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[#800000]">
-                        <Wallet className="size-5" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-bold text-ink-900">Cash on Delivery</p>
-                        <p className="mt-1 text-xs text-ink-500">Pay cash when your parcel arrives.</p>
-                      </div>
-                    </div>
-                    {activePaymentChoice === "cod" && (
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#800000] text-white">
-                        <Check className="size-3" />
-                      </span>
-                    )}
-                  </button>
-                )}
-
-                {enabledManualMethods.map((method) => {
-                  const active = activePaymentChoice === method.id;
-                  const brand = METHOD_BRAND_STYLES[method.id] || {
-                    badgeBg: "bg-[#800000] text-white",
-                    short: method.name.slice(0, 2).toUpperCase(),
-                  };
-                  return (
-                    <button
-                      key={method.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setSelectedPaymentMethod(method.id)}
-                      className={cn(
-                        "flex items-start justify-between gap-3 rounded-xl border p-4 text-left transition-all",
-                        active
-                          ? "border-[#800000] bg-brand-50/70 ring-2 ring-[#800000]/20"
-                          : "border-ink-200 bg-white hover:border-[#800000]/50",
-                      )}
-                    >
-                      <div className="flex items-start gap-3">
-                        <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold shadow-xs", brand.badgeBg)}>
-                          {brand.short}
-                        </span>
-                        <div>
-                          <p className="text-sm font-bold text-ink-900">{method.name}</p>
-                          <p className="mt-1 text-xs text-ink-500">
-                            {method.accountType || "Personal"} · Send Money / QR (TrxID)
-                          </p>
-                        </div>
-                      </div>
-                      {active && (
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#800000] text-white">
-                          <Check className="size-3" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-
-                {enabledManualMethods.length === 0 && (
-                  <div className="flex items-start gap-3 rounded-xl border border-dashed border-ink-200 bg-ink-50/50 p-4">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[#800000]">
-                      <Smartphone className="size-5" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-bold text-ink-900">Mobile Banking (TrxID)</p>
-                      <p className="mt-1 text-xs text-ink-500">
-                        Enable bKash, Nagad or Rocket in Admin Settings → Payments to accept wallet transfers.
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </CardBody>
-          </Card>
-
-          <Card className="overflow-hidden">
-            <StepHeader step={3} title="Review & place order" description="Coupon codes and optional delivery notes." />
-            <CardBody className="space-y-5">
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink-700">Coupon code</label>
-                <div className="flex gap-2">
-                  <Input
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        void redeemCoupon();
-                      }
-                    }}
-                    placeholder="Enter coupon code"
-                    aria-label="Coupon code"
-                    disabled={couponBusy}
-                  />
-                  <Button type="button" variant="secondary" onClick={() => void redeemCoupon()} loading={couponBusy} disabled={!couponInput.trim()} className="shrink-0">
-                    <TicketPercent className="size-4" /> Apply
-                  </Button>
-                </div>
-                {cart.appliedCoupon && (
-                  <p className="mt-2 text-xs font-semibold text-emerald-600">
-                    {cart.appliedCoupon.code} is applied — {formatBDT(summary.discountAmount)} off.
-                  </p>
-                )}
-              </div>
-
-              <Field label="Order notes" hint="Delivery instructions (optional)." error={errors.notes?.message}>
+              <Field label="Order notes (optional)" hint="Add any delivery instructions, such as asking the courier to call before arrival." error={errors.notes?.message}>
                 <Textarea {...register("notes")} placeholder="e.g. Call before delivery…" />
               </Field>
 
@@ -686,17 +544,71 @@ export default function CheckoutPage() {
                   <span>{errors.root.message}</span>
                 </div>
               )}
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-brand-50/60 px-4 py-3.5 text-[11px] font-semibold text-brand-800">
-                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-4" /> Server price lock</span>
-                <span className="inline-flex items-center gap-1.5"><Truck className="size-4" /> {displayZone}: {formatBDT(displayShipping)}</span>
-                <span className="inline-flex items-center gap-1.5"><RotateCcw className="size-4" /> Easy returns</span>
-              </div>
             </CardBody>
           </Card>
         </form>
 
-        <div className="lg:sticky lg:top-24">
+        <Card className="overflow-hidden lg:col-start-1">
+          <StepHeader title="Payment method" description="Pay in cash when your order arrives." />
+          <CardBody>
+            <div role="radiogroup" aria-label="Checkout payment method" className="grid gap-3 sm:grid-cols-2">
+              <div role="radio" aria-checked="true" className="flex items-start justify-between gap-3 rounded-xl border border-[#800000] bg-brand-50/70 p-4 text-left ring-2 ring-[#800000]/20">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-[#800000]">
+                    <Wallet className="size-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-ink-900">Cash on Delivery</p>
+                    <p className="mt-1 text-xs text-ink-500">Pay cash when your parcel arrives.</p>
+                  </div>
+                </div>
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#800000] text-white">
+                  <Check className="size-3" />
+                </span>
+              </div>
+              <div role="radio" aria-checked="false" aria-disabled="true" className="flex items-start justify-between gap-3 rounded-xl border border-dashed border-ink-200 bg-ink-50/60 p-4 text-left opacity-80">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-ink-500">
+                    <CreditCard className="size-5" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-ink-700">SSL Card Payment</p>
+                    <p className="mt-1 text-xs text-ink-500">SSL payment gateway coming soon</p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-full bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-ink-500">Coming soon</span>
+              </div>
+            </div>
+            <div className="mt-5 border-t border-ink-100 pt-5">
+              <label className="mb-1.5 block text-xs font-semibold text-ink-700">Coupon code</label>
+              <div className="flex gap-2">
+                <Input
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      void redeemCoupon();
+                    }
+                  }}
+                  placeholder="Enter coupon code"
+                  aria-label="Coupon code"
+                  disabled={couponBusy}
+                />
+                <Button type="button" variant="secondary" onClick={() => void redeemCoupon()} loading={couponBusy} disabled={!couponInput.trim()} className="shrink-0">
+                  <TicketPercent className="size-4" /> Apply
+                </Button>
+              </div>
+              {cart.appliedCoupon && (
+                <p className="mt-2 text-xs font-semibold text-emerald-600">
+                  {cart.appliedCoupon.code} is applied — {formatBDT(summary.discountAmount)} off.
+                </p>
+              )}
+            </div>
+          </CardBody>
+        </Card>
+
+        <div className="lg:col-start-2 lg:row-start-1">
           <OrderSummary
             summary={{ ...summary, shippingCharge: displayShipping, total: displayTotal }}
             items={cart.items}
@@ -704,7 +616,7 @@ export default function CheckoutPage() {
             onRemoveCoupon={removeCoupon}
             action={
               <Button type="submit" form="checkout-form" size="lg" loading={submitting} className="w-full bg-[#800000] text-white hover:bg-[#660000]">
-                {submitting ? "Processing…" : `Pay now · ${formatBDT(displayTotal)}`}
+                {submitting ? "Placing order…" : `Place COD order · ${formatBDT(displayTotal)}`}
               </Button>
             }
           >
@@ -719,6 +631,7 @@ export default function CheckoutPage() {
       <ManualPayModal
         open={Boolean(confirmValues)}
         initialMethod={activePaymentChoice}
+        codOnly
         checkoutSummary={
           confirmValues
             ? {

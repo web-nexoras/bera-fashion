@@ -16,6 +16,7 @@ import {
   Package,
   Pencil,
   RefreshCw,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeading } from "@/components/ui/section-heading";
 import { ManualPayModal } from "@/components/store/manual-pay-modal";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
-import { cancelMyOrder, changeOrderPaymentMethod, correctManualTrxId, getMyOrder, softHideMyOrder } from "@/api/orders.js";
+import { cancelMyOrder, changeOrderPaymentMethod, correctManualTrxId, deleteMyCancelledOrder, getMyOrder, softHideMyOrder } from "@/api/orders.js";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/orderStateMachine";
 import { formatBDT, formatDateTime, safeImageSrc, titleCase } from "@/lib/utils";
 
@@ -80,11 +81,10 @@ export default function OrderDetailPage() {
     && ["awaiting_payment", "pending"].includes(order.orderStatus)
     && ["unpaid", "rejected", "failed", "pending"].includes(order.paymentStatus),
   );
-  const canHide = Boolean(
-    order
-    && (["cancelled", "expired"].includes(order.orderStatus)
-      || (["unpaid", "rejected", "failed"].includes(order.paymentStatus) && Number(order.receivedAmount || 0) === 0)),
-  );
+  const canDelete = Boolean(order && ["cancelled", "expired"].includes(order.orderStatus));
+  const canHide = Boolean(order && !canDelete
+    && ["unpaid", "rejected", "failed"].includes(order.paymentStatus)
+    && Number(order.receivedAmount || 0) === 0);
   const latestAttempt = Array.isArray(order?.paymentAttempts) ? order.paymentAttempts[0] : null;
   const canCorrectTrx = Boolean(
     order?.paymentStatus === "awaiting_verification"
@@ -138,6 +138,21 @@ export default function OrderDetailPage() {
       return;
     }
     toast.success("Order removed from your list.");
+    router.push("/account/orders");
+  };
+
+  const handleDeleteCancelled = async () => {
+    if (!order || hiding) return;
+    if (typeof window !== "undefined" && !window.confirm("Permanently delete this cancelled order? It will also disappear from the store admin order list.")) return;
+    setHiding(true);
+    const res = await deleteMyCancelledOrder(order._id);
+    setHiding(false);
+    if (!res?.success) {
+      toast.error(res?.message || "Could not delete cancelled order.");
+      return;
+    }
+    toast.success("Cancelled order deleted.");
+    await refreshOrderQueries();
     router.push("/account/orders");
   };
 
@@ -312,6 +327,11 @@ export default function OrderDetailPage() {
           {canCancel && (
             <Button variant="outline" size="sm" loading={cancelling} onClick={() => void cancelOrder()} className="text-red-600 hover:border-red-200 hover:bg-red-50">
               <XCircle className="size-3.5" /> Cancel order
+            </Button>
+          )}
+          {canDelete && (
+            <Button variant="ghost" size="sm" loading={hiding} onClick={() => void handleDeleteCancelled()} className="text-red-600 hover:bg-red-50">
+              <Trash2 className="size-3.5" /> Delete order
             </Button>
           )}
           {canHide && (

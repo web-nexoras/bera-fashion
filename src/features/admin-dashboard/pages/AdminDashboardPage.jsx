@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Banknote, ClipboardList, Plus, Warehouse } from "lucide-react";
 import { Skeleton } from "@/components/ui/feedback";
@@ -87,6 +88,7 @@ export default function AdminDashboardPage() {
       <DashboardStatsGrid stats={stats} />
 
       <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
+        <Link href="/admin/reports" className="block rounded-2xl transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
         <Card>
           <CardHeader
             title="Revenue overview"
@@ -101,21 +103,26 @@ export default function AdminDashboardPage() {
             <RevenueAreaChart data={sales} />
           </CardBody>
         </Card>
+        </Link>
+        <Link href="/admin/orders" className="block rounded-2xl transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
         <Card>
           <CardHeader title="Order status" description="Distribution of recent orders" />
           <CardBody className="pt-3">
             <OrderStatusDonut data={statusSlices} />
           </CardBody>
         </Card>
+        </Link>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]">
+        <Link href="/admin/orders" className="block rounded-2xl transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
         <Card>
           <CardHeader title="Order volume" description="Orders placed each month" />
           <CardBody className="pt-3">
             <OrdersBarChart data={sales} height={250} />
           </CardBody>
         </Card>
+        </Link>
         <LowStockAlertCard items={lowStockItems} />
       </div>
 

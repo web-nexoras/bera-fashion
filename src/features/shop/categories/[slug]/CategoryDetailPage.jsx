@@ -3,17 +3,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { ProductCard } from "@/components/store/product-card";
+import { ProductPagination } from "@/components/store/product-filters";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/feedback";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getCategories, getCategoryBySlug, getProducts } from "@/api/products";
 import { buildQuery, safeImageSrc } from "@/lib/utils";
 export const revalidate = 300;
-export default async function CategoryPage({ params, }) {
+const first = (value) => Array.isArray(value) ? value[0] : value;
+
+export default async function CategoryPage({ params, searchParams }) {
     const { slug } = await params;
+    const queryParams = await searchParams;
+    const page = Math.max(1, Number(first(queryParams?.page) ?? 1) || 1);
+    const filters = { page, category: slug };
     const [categoryEnvelope, productsEnvelope, categoriesEnvelope] = await Promise.all([
         getCategoryBySlug(slug),
-        getProducts(buildQuery({ category: slug, limit: 12 })),
+        getProducts(buildQuery({ ...filters, limit: 12 })),
         getCategories(),
     ]);
     const category = categoryEnvelope.data;
@@ -40,7 +46,7 @@ export default async function CategoryPage({ params, }) {
           <h1 className="mt-4 font-display text-4xl font-bold tracking-tight sm:text-5xl">{category.name}</h1>
           {category.description && (<p className="mt-4 max-w-xl text-sm leading-relaxed text-brand-50/80">{category.description}</p>)}
           <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-gold-300">
-            {products.length} pieces in this edit
+            {productsEnvelope.pagination?.total ?? products.length} pieces in this edit
           </p>
         </div>
       </section>
@@ -52,6 +58,11 @@ export default async function CategoryPage({ params, }) {
             <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
               {products.map((product, index) => (<ProductCard key={product._id} product={product} priority={index < 4}/>))}
             </div>
+            <ProductPagination
+              pagination={productsEnvelope.pagination ?? { total: products.length, page, limit: 12, totalPages: 1, hasNextPage: false, hasPrevPage: false }}
+              filters={filters}
+              basePath={`/categories/${slug}`}
+            />
           </>) : (<div className="surface">
             <EmptyState title="This collection is being restyled" description="New pieces are on the way. In the meantime, explore everything else in the store." action={<Link href="/products" className="text-sm font-bold text-brand-700 underline underline-offset-4">
                   Browse all products

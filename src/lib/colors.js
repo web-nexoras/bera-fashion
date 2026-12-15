@@ -149,13 +149,6 @@ export function resolveColorHex(colorName = "", colorCode = "") {
   return "#800000";
 }
 
-export function getDefaultReviewCount(product) {
-  const actual = Number(product?.totalReviews ?? product?.reviewCount ?? 0);
-  if (actual > 0) return actual;
-  const seed = String(product?._id || product?.slug || product?.name || "bera");
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) % 1000;
-  }
-  return 14 + (hash % 19); // Deterministic 14–32 reviews per product
+export function getReviewCount(product) {
+  return Math.max(0, Number(product?.totalReviews ?? product?.reviewCount ?? 0) || 0);
 }

@@ -129,10 +129,10 @@ export function ProductFilters({ categories, brands, filters, total, }) {
         </div>)}
     </div>);
 }
-export function ProductPagination({ pagination, filters, }) {
+export function ProductPagination({ pagination, filters, basePath = "/products" }) {
     const router = useRouter();
     return (<Pagination pagination={pagination} onPage={(page) => {
             const next = { ...filters, page };
-            router.push(`/products${buildQuery(normalizedQuery(next))}`);
+            router.push(`${basePath}${buildQuery(normalizedQuery(next))}`);
         }} className="mt-10"/>);
 }

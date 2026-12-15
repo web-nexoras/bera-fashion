@@ -14,7 +14,7 @@ import { ProfileMenu } from "@/components/shared/profile-menu";
 import { ProductForm } from "@/features/admin-dashboard/components/ProductForm";
 import { ManualPayModal } from "@/components/store/manual-pay-modal";
 import { ProductCard } from "@/components/store/product-card";
-import { getDefaultReviewCount, resolveColorHex } from "@/lib/colors";
+import { getReviewCount, resolveColorHex } from "@/lib/colors";
 import {
   canTransitionOrderStatus,
   getAllowedNextOrderStatuses,
@@ -299,14 +299,13 @@ describe("ProductCard stars, visible stock count, and Out of Stock overlay", () 
     expect(screen.getByTestId("product-stock-count")).toHaveTextContent("Out of Stock (0)");
   });
 
-  it("resolves named fashion colors accurately when colorCode is empty and assigns non-zero default review counts", () => {
+  it("resolves named fashion colors accurately and reports only actual review counts", () => {
     expect(resolveColorHex("Navy Blue", "")).toBe("#1B2A4A");
     expect(resolveColorHex("Off White", "")).toBe("#F8F5F0");
     expect(resolveColorHex("Emerald Green", null)).toBe("#047857");
     expect(resolveColorHex("Custom", "#123456")).toBe("#123456");
 
-    const defaultReviews = getDefaultReviewCount({ _id: "6b11bf8da0a7792004b2db5e", totalReviews: 0 });
-    expect(defaultReviews).toBeGreaterThanOrEqual(14);
-    expect(getDefaultReviewCount({ totalReviews: 45 })).toBe(45);
+    expect(getReviewCount({ _id: "6b11bf8da0a7792004b2db5e", totalReviews: 0 })).toBe(0);
+    expect(getReviewCount({ totalReviews: 45 })).toBe(45);
   });
 });

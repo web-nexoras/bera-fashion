@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QuantityStepper } from "@/components/ui/quantity";
 import { useWishlist } from "@/features/wishlist/context/WishlistContext.jsx";
-import { getDefaultReviewCount, resolveColorHex } from "@/lib/colors";
+import { getReviewCount, resolveColorHex } from "@/lib/colors";
 import { cn, discountPercent, formatBDT, mainImage, productPrice, safeImageSrc } from "@/lib/utils";
 export function ProductDetail({ product }) {
     const router = useRouter();
@@ -24,8 +24,8 @@ export function ProductDetail({ product }) {
     const activeAllVariants = variantList.filter((variant) => variant.isActive !== false);
     const firstInStockVariant = activeAllVariants.find((variant) => Number(variant.stock ?? 0) > 0) ?? activeAllVariants[0];
     const rawRating = Number(product.averageRating ?? 0);
-    const averageRating = rawRating > 0 ? rawRating : 5;
-    const reviewCount = getDefaultReviewCount(product);
+    const averageRating = rawRating > 0 ? rawRating : 0;
+    const reviewCount = getReviewCount(product);
     const images = product.images?.length
         ? product.images
         : [{ url: mainImage(product.images), alt: product.name, isMain: true }];
@@ -193,11 +193,13 @@ export function ProductDetail({ product }) {
 
         <div className="mt-4 flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-1">
+            {reviewCount > 0 && averageRating > 0 ? <>
             {Array.from({ length: 5 }, (_, index) => (<Star key={index} className={cn("size-4", index < Math.round(averageRating)
                 ? "fill-gold-500 text-gold-500"
                 : "text-ink-200")}/>))}
             <span className="ml-1.5 text-sm font-bold text-ink-800">{averageRating.toFixed(1)}</span>
             <span className="text-xs text-ink-400">({reviewCount} reviews)</span>
+            </> : <span className="text-xs text-ink-400">No reviews yet</span>}
           </div>
           <span className="h-4 w-px bg-ink-200"/>
           <span className="text-xs text-ink-500">{product.totalSold ?? 0} sold</span>
@@ -232,11 +234,10 @@ export function ProductDetail({ product }) {
 
         {/* Size selection */}
         {sizeOptions.length > 0 && (<div className="mt-6">
-            <div className="mb-2.5 flex items-center justify-between">
+            <div className="mb-2.5">
               <p className="text-xs font-bold uppercase tracking-wider text-ink-700">
                 Size: <span className="text-brand-700">{selectedSize}</span>
               </p>
-              <span className="text-[11px] text-ink-400">Size guide</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {sizeOptions.map((size) => {

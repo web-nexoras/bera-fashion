@@ -13,7 +13,8 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeading } from "@/components/ui/section-heading";
 import { MONTH_LABELS } from "@/features/admin-dashboard/data/adminDashboardData";
-import { formatBDT, formatDate } from "@/lib/utils";
+import { formatBDT, formatDate, formatDateTime } from "@/lib/utils";
+import { Pagination } from "@/components/ui/pagination";
 
 const RevenueAreaChart = dynamic(() => import("@/features/admin-dashboard/components/Charts").then((mod) => mod.RevenueAreaChart), {
   loading: () => <Skeleton className="h-[300px] w-full" />,
@@ -33,6 +34,16 @@ export default function AdminReportsPage() {
     const salesQuery = useAdminQuery(["admin", "reports", "monthly-sales"], "admin/dashboard/monthly-sales");
     const inventoryQuery = useAdminQuery(["admin", "reports", "inventory"], "admin/reports/inventory");
     const analyticsQuery = useAdminQuery(["admin", "analytics", "overview"], "analytics/admin/overview?days=30&abandonedAfterMinutes=30");
+    const [visitorPage, setVisitorPage] = useState(1);
+    const [productPage, setProductPage] = useState(1);
+    const visitorsQuery = useAdminQuery(
+      ["admin", "analytics", "visitors", visitorPage],
+      `analytics/admin/visitors?days=30&page=${visitorPage}&limit=10`,
+    );
+    const topProductsQuery = useAdminQuery(
+      ["admin", "analytics", "top-products", productPage],
+      `analytics/admin/top-products?page=${productPage}&limit=10`,
+    );
     const [from, setFrom] = useState("");
     const [to, setTo] = useState("");
     const sales = useMemo(() => {
@@ -60,6 +71,13 @@ export default function AdminReportsPage() {
     const totalRevenue = filtered.reduce((sum, row) => sum + row.revenue, 0);
     const totalOrders = filtered.reduce((sum, row) => sum + row.orders, 0);
     const averageOrder = totalOrders ? totalRevenue / totalOrders : 0;
+    const bdToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const [bdYear, bdMonth, bdDay] = bdToday.split("-").map(Number);
+    const yesterdayDate = new Date(Date.UTC(bdYear, bdMonth - 1, bdDay - 1, 6));
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const bdYesterday = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka", year: "numeric", month: "2-digit", day: "2-digit" }).format(yesterdayDate);
+    const todayVisitors = analyticsQuery.data?.daily?.find((row) => row.dateKey === bdToday)?.uniqueVisitors ?? 0;
+    const yesterdayVisitors = analyticsQuery.data?.daily?.find((row) => row.dateKey === bdYesterday)?.uniqueVisitors ?? 0;
     const exportCsv = () => {
         const csv = [
             "Month,Revenue (BDT),Orders",
@@ -145,6 +163,54 @@ export default function AdminReportsPage() {
           <StatCard label="Checkout starts (30d)" value={(analyticsQuery.data?.summary?.checkoutStarts ?? 0).toLocaleString("en-BD")} icon={<ShoppingBag className="size-5"/>} hint={`Conversion: ${analyticsQuery.data?.summary?.viewToOrderRate ?? 0}%`} trend="flat"/>
           <StatCard label="Abandoned carts" value={(analyticsQuery.data?.summary?.abandonedCartCount ?? 0).toLocaleString("en-BD")} icon={<Search className="size-5"/>} hint="Idle 30m+ with items" trend="flat"/>
         </div>
+
+        <Card>
+          <CardHeader
+            title="Recent visitors"
+            description="Unique visitors and product activity from the last 30 days"
+            action={<div className="flex gap-2"><Badge tone="brand">Today {todayVisitors}</Badge><Badge tone="neutral">Yesterday {yesterdayVisitors}</Badge></div>}
+          />
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-xs">
+              <thead><tr className="border-b border-ink-100 bg-ink-50/60 text-[10px] font-bold uppercase tracking-wider text-ink-500">
+                <th className="px-5 py-3">Visitor</th><th className="px-5 py-3">Account</th><th className="px-5 py-3">Last active</th><th className="px-5 py-3 text-right">Product views</th><th className="px-5 py-3 text-right">Events</th>
+              </tr></thead>
+              <tbody className="divide-y divide-ink-100">
+                {(visitorsQuery.data?.visitors ?? []).map((visitor) => <tr key={visitor.visitorId}>
+                  <td className="px-5 py-3 font-mono text-ink-700">{visitor.visitorId}</td>
+                  <td className="px-5 py-3 text-ink-700">{visitor.name || visitor.email || "Guest"}</td>
+                  <td className="px-5 py-3 text-ink-500">{formatDateTime(visitor.lastSeenAt)}</td>
+                  <td className="px-5 py-3 text-right font-semibold text-ink-800">{visitor.productViews}</td>
+                  <td className="px-5 py-3 text-right text-ink-600">{visitor.events}</td>
+                </tr>)}
+                {!(visitorsQuery.data?.visitors?.length) && <tr><td colSpan={5} className="px-5 py-8 text-center text-ink-500">{visitorsQuery.isLoading ? "Loading visitor activity…" : "No visitor activity in this period."}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="border-t border-ink-100 px-5 py-3">{visitorsQuery.data?.pagination && <Pagination pagination={visitorsQuery.data.pagination} onPage={setVisitorPage} />}</div>
+        </Card>
+
+        <Card>
+          <CardHeader title="Most viewed products" description="Products attracting the most shopper attention" />
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-xs">
+              <thead><tr className="border-b border-ink-100 bg-ink-50/60 text-[10px] font-bold uppercase tracking-wider text-ink-500">
+                <th className="px-5 py-3">Product</th><th className="px-5 py-3 text-right">Views</th><th className="px-5 py-3 text-right">Carts</th><th className="px-5 py-3 text-right">Orders</th><th className="px-5 py-3 text-right">Price</th>
+              </tr></thead>
+              <tbody className="divide-y divide-ink-100">
+                {(topProductsQuery.data?.products ?? []).map((product) => <tr key={product._id}>
+                  <td className="px-5 py-3"><Link href={`/admin/products/${product._id}`} className="font-semibold text-ink-900 hover:text-brand-700 hover:underline">{product.name}</Link><p className="mt-0.5 text-[11px] text-ink-400">SKU: {product.sku}</p></td>
+                  <td className="px-5 py-3 text-right font-semibold text-ink-800">{Number(product.viewCount || 0).toLocaleString("en-BD")}</td>
+                  <td className="px-5 py-3 text-right text-ink-600">{Number(product.cartCount || 0).toLocaleString("en-BD")}</td>
+                  <td className="px-5 py-3 text-right text-ink-600">{Number(product.purchaseCount || 0).toLocaleString("en-BD")}</td>
+                  <td className="px-5 py-3 text-right font-semibold text-ink-800">{formatBDT(product.price)}</td>
+                </tr>)}
+                {!(topProductsQuery.data?.products?.length) && <tr><td colSpan={5} className="px-5 py-8 text-center text-ink-500">{topProductsQuery.isLoading ? "Loading product activity…" : "No product views yet."}</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div className="border-t border-ink-100 px-5 py-3">{topProductsQuery.data?.pagination && <Pagination pagination={topProductsQuery.data.pagination} onPage={setProductPage} />}</div>
+        </Card>
 
         <div className="grid gap-5 xl:grid-cols-2">
           <Card>

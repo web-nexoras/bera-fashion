@@ -62,27 +62,9 @@ export function ProductCard({ product, priority = false }) {
             fill
             priority={priority}
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className={cn(
-              "object-cover transition-transform duration-500 group-hover:scale-105",
-              !inStock && "opacity-75 grayscale-[20%]",
-            )}
+            className="object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </Link>
-
-        {!inStock && (
-          <Link
-            href={`/products/${product.slug}`}
-            aria-label={`${product.name} — Out of Stock`}
-            className="absolute inset-0 z-10 flex items-center justify-center bg-ink-950/40 backdrop-blur-[1.5px]"
-          >
-            <span
-              data-testid="product-out-of-stock-overlay"
-              className="rounded-full border border-white/30 bg-[#800000] px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-white shadow-lg"
-            >
-              Out of Stock
-            </span>
-          </Link>
-        )}
 
         <div className="absolute left-3 top-3 z-20 flex flex-col gap-1.5">
           {discount > 0 && <Badge tone="danger">-{discount}%</Badge>}
@@ -151,7 +133,6 @@ export function ProductCard({ product, priority = false }) {
             <span className="text-xs text-ink-400 line-through">{formatBDT(compareAt)}</span>
           )}
         </div>
-
       </div>
     </article>
   );

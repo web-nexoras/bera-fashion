@@ -34,6 +34,9 @@ export const changeOrderPaymentMethod = (orderId, paymentMethod) =>
 export const softHideMyOrder = (orderId) =>
   data(api.patch(`/orders/${encodeURIComponent(orderId)}/hide`));
 
+export const deleteMyCancelledOrder = (orderId, reason = "Deleted by customer") =>
+  data(api.delete(`/orders/${encodeURIComponent(orderId)}`, { data: { reason } }));
+
 export const adminVerifyOrderPayment = (orderId, payload) =>
   data(api.post(`/payments/admin/${encodeURIComponent(orderId)}/verify`, payload));
 

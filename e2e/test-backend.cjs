@@ -198,7 +198,8 @@ async function seedOwnerAndRaceCatalog() {
       email: ownerEmail,
       phone: '01711000099',
       bio: 'Store founder with payment setting authority.',
-      role: 'owner',
+      role: 'admin',
+      adminPermissions: { canAccessAdvancedAdmin: true, canManagePaymentSettings: true, canPermanentlyDeleteOrders: true },
       isEmailVerified: true,
     });
     owner.password = 'Owner@123456';

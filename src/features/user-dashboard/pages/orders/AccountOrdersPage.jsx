@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, CreditCard, EyeOff, Package } from "lucide-react";
+import { ArrowRight, CreditCard, EyeOff, Package, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { PageHeading } from "@/components/ui/section-heading";
 import { Tabs } from "@/components/ui/tabs";
 import { ManualPayModal } from "@/components/store/manual-pay-modal";
 import { useCart } from "@/features/cart/context/CartContext.jsx";
-import { getMyOrders, softHideMyOrder } from "@/api/orders.js";
+import { deleteMyCancelledOrder, getMyOrders, softHideMyOrder } from "@/api/orders.js";
 import { ORDER_STATUS_LABELS, PAYMENT_STATUS_LABELS } from "@/lib/orderStateMachine";
 import { formatBDT, formatDate, safeImageSrc, titleCase } from "@/lib/utils";
 
@@ -71,6 +71,19 @@ export default function OrdersPage() {
     await queryClient.invalidateQueries({ queryKey: ["account", "orders"] });
   };
 
+  const handleDeleteOrder = async (orderId) => {
+    if (typeof window !== "undefined" && !window.confirm("Permanently delete this cancelled order? It will also disappear from the store admin order list.")) return;
+    setHidingId(orderId);
+    const res = await deleteMyCancelledOrder(orderId);
+    setHidingId("");
+    if (!res?.success) {
+      toast.error(res?.message || "Could not delete cancelled order.");
+      return;
+    }
+    toast.success("Cancelled order deleted.");
+    await queryClient.invalidateQueries({ queryKey: ["account", "orders"] });
+  };
+
   const orders = ordersQuery.data ?? [];
   const visible = active === "all" ? orders : orders.filter((order) => order.orderStatus === active);
 
@@ -98,9 +111,9 @@ export default function OrdersPage() {
           ["awaiting_payment", "pending"].includes(order.orderStatus)
           && ["unpaid", "rejected", "failed", "partial", "pending"].includes(order.paymentStatus)
           && (order.paymentMethod !== "cod" || Number(order.codAdvanceRequiredAmount || 0) > 0);
-        const canHide =
-          ["cancelled", "expired"].includes(order.orderStatus)
-          || (["unpaid", "rejected", "failed"].includes(order.paymentStatus) && Number(order.receivedAmount || 0) === 0);
+        const canDelete = ["cancelled", "expired"].includes(order.orderStatus);
+        const canHide = !canDelete
+          && (["unpaid", "rejected", "failed"].includes(order.paymentStatus) && Number(order.receivedAmount || 0) === 0);
 
         return (
           <Card key={order._id} className="overflow-hidden">
@@ -158,6 +171,11 @@ export default function OrdersPage() {
                 {canPayAgain && (
                   <Button size="sm" onClick={() => setPayOrder(order)} className="bg-[#800000] text-white hover:bg-[#660000]">
                     <CreditCard className="size-3.5" /> Pay again
+                  </Button>
+                )}
+                {canDelete && (
+                  <Button variant="ghost" size="sm" loading={hidingId === order._id} onClick={() => void handleDeleteOrder(order._id)}>
+                    <Trash2 className="size-3.5" /> Delete
                   </Button>
                 )}
                 {canHide && (

@@ -7,7 +7,7 @@ import { ProductDetail } from "@/components/store/product-detail";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { getProductBySlug, getRelatedProducts } from "@/api/products";
 import { SITE } from "@/lib/constants";
-import { getDefaultReviewCount } from "@/lib/colors";
+import { getReviewCount } from "@/lib/colors";
 import { mainImage, productPrice } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 export default async function ProductDetailPage({ params, }) {
@@ -26,6 +26,8 @@ export default async function ProductDetailPage({ params, }) {
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
     const activeVariants = (product.variants ?? []).filter((v) => v.isActive !== false);
     const inStock = activeVariants.some((v) => Number(v.stock ?? 0) > 0);
+    const reviewCount = getReviewCount(product);
+    const averageRating = Number(product.averageRating) || 0;
     const productJsonLd = {
         "@context": "https://schema.org",
         "@type": "Product",
@@ -42,11 +44,11 @@ export default async function ProductDetailPage({ params, }) {
             price: productPrice(product),
             availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
         },
-        aggregateRating: {
+        ...(reviewCount > 0 && averageRating > 0 ? { aggregateRating: {
             "@type": "AggregateRating",
-            ratingValue: (Number(product.averageRating) > 0 ? Number(product.averageRating) : 5).toFixed(1),
-            reviewCount: getDefaultReviewCount(product),
-        },
+            ratingValue: averageRating.toFixed(1),
+            reviewCount,
+        } } : {}),
     };
     return (<div className="container-x py-8 sm:py-12">
       <JsonLd data={productJsonLd} />

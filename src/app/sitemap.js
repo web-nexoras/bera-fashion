@@ -1,5 +1,4 @@
 import { getCategories, getProducts } from "@/api/products";
-import { BLOG_POSTS } from "@/features/blog/data/blogPosts";
 
 export const revalidate = 300;
 
@@ -7,7 +6,7 @@ export default async function sitemap() {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
   const now = new Date();
 
-  const staticRoutes = ["", "/products", "/categories", "/blog", "/about", "/contact", "/privacy", "/terms"].map(
+  const staticRoutes = ["", "/products", "/categories", "/about", "/contact", "/privacy", "/terms"].map(
     (path) => ({
       url: `${siteUrl}${path || "/"}`,
       lastModified: now,
@@ -15,13 +14,6 @@ export default async function sitemap() {
       priority: path === "" ? 1.0 : path === "/products" ? 0.9 : 0.7,
     })
   );
-
-  const blogRoutes = BLOG_POSTS.map((post) => ({
-    url: `${siteUrl}/blog/${post.slug}`,
-    lastModified: new Date(post.publishedAt),
-    changeFrequency: "monthly",
-    priority: 0.65,
-  }));
 
   let categoryRoutes = [];
   let productRoutes = [];
@@ -54,8 +46,8 @@ export default async function sitemap() {
         }));
     }
   } catch {
-    // Serve static + blog routes smoothly if backend is unreachable during build.
+    // Serve static routes smoothly if backend is unreachable during build.
   }
 
-  return [...staticRoutes, ...categoryRoutes, ...productRoutes, ...blogRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes];
 }
