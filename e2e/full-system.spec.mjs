@@ -273,7 +273,7 @@ test.describe("BERA Fashion E2E Suite", () => {
     await expect(page.getByText("Cash on Delivery", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/bKash|Nagad|Rocket|SSLCommerz/i)).toHaveCount(0);
     await page.getByRole("button", { name: /Place COD order/i }).click();
-    const codDialog = page.getByRole("dialog", { name: /Complete Payment/i });
+    const codDialog = page.getByRole("dialog", { name: /Confirm your order/i });
     await expect(codDialog).toBeVisible();
     await codDialog.getByRole("button", { name: /Confirm Cash on Delivery/i }).click();
     await page.waitForURL(/\/account\/orders\/[a-f0-9]{24}/i, { timeout: 15_000 });

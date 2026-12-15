@@ -23,7 +23,6 @@ const emptySettings = {
   deliveryChargeOutsideDhaka: "150",
   insideDhakaDistrictsText: "Dhaka",
   insideDhakaAreasText: "",
-  codRequireFirstOrderOtp: false,
   codMaxPerPhonePerDay: "3",
   codMaxPerIpPerDay: "5",
   codAbuseCancellationThreshold: "2",
@@ -60,7 +59,6 @@ export default function AdminSettingsPage() {
         ? data.insideDhakaDistricts.join(", ")
         : "Dhaka",
       insideDhakaAreasText: Array.isArray(data.insideDhakaAreas) ? data.insideDhakaAreas.join(", ") : "",
-      codRequireFirstOrderOtp: Boolean(data.codRequireFirstOrderOtp),
       codMaxPerPhonePerDay: formatInitialNumberValue(data.codMaxPerPhonePerDay ?? 3),
       codMaxPerIpPerDay: formatInitialNumberValue(data.codMaxPerIpPerDay ?? 5),
       codAbuseCancellationThreshold: formatInitialNumberValue(data.codAbuseCancellationThreshold ?? 2),
@@ -101,7 +99,6 @@ export default function AdminSettingsPage() {
         ? parseCsvList(form.insideDhakaDistrictsText)
         : ["Dhaka"],
       insideDhakaAreas: parseCsvList(form.insideDhakaAreasText),
-      codRequireFirstOrderOtp: Boolean(form.codRequireFirstOrderOtp),
       codMaxPerPhonePerDay: Number.isFinite(codPhoneCap) && codPhoneCap >= 1 ? Math.round(codPhoneCap) : 3,
       codMaxPerIpPerDay: Number.isFinite(codIpCap) && codIpCap >= 1 ? Math.round(codIpCap) : 5,
       codAbuseCancellationThreshold: Number.isFinite(codAbuseLimit) && codAbuseLimit >= 1 ? Math.round(codAbuseLimit) : 2,
@@ -192,14 +189,6 @@ export default function AdminSettingsPage() {
                 </span>
                 <Badge tone="success" dot>Enabled</Badge>
               </div>
-
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 hover:border-[#800000]">
-                <span>
-                  <span className="block text-sm font-semibold text-ink-800">Require phone OTP before first COD order</span>
-                  <span className="mt-0.5 block text-xs text-ink-500">Verify first-time COD phone numbers via configured HTTPS SMS OTP provider.</span>
-                </span>
-                <input type="checkbox" checked={form.codRequireFirstOrderOtp} onChange={(e) => set("codRequireFirstOrderOtp", e.target.checked)} className="size-4 accent-[#800000]" />
-              </label>
 
               <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-ink-200 p-4 hover:border-[#800000]">
                 <span>
