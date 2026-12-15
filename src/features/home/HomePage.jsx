@@ -115,7 +115,6 @@ export default async function HomePage() {
             description="Popular pieces across our live catalog."
             action="Shop best sellers"
             href="/products?isBestSeller=true"
-            centered
           />
           {bestSellers.length > 0 ? (
             <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
