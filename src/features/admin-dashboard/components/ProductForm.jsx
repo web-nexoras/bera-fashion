@@ -39,6 +39,7 @@ function emptyState(initial = {}) {
         ? initial.brand?._id ?? ""
         : initial.brand ?? "",
     basePrice: formatInitialNumberValue(initial.basePrice),
+    costPrice: formatInitialNumberValue(initial.costPrice),
     shortDescription: initial.shortDescription ?? "",
     description: initial.description ?? "",
     status: initial.status ?? "active",
@@ -192,6 +193,7 @@ export function ProductForm({
     const trimmedDesc = values.description.trim();
     const trimmedShort = values.shortDescription.trim();
     const priceNum = toRequiredNumber(values.basePrice);
+    const costNum = toOptionalNumber(values.costPrice);
 
     if (trimmedName.length < 2) {
       nextErrors.name = "Product name must be at least 2 characters";
@@ -206,6 +208,9 @@ export function ProductForm({
       nextErrors.basePrice = "Required";
     } else if (priceNum < 0) {
       nextErrors.basePrice = "Price cannot be negative";
+    }
+    if (costNum !== undefined && costNum < 0) {
+      nextErrors.costPrice = "Buying price cannot be negative";
     }
     if (trimmedDesc.length < 10) {
       nextErrors.description = "Description must be at least 10 characters";
@@ -257,6 +262,7 @@ export function ProductForm({
       category: values.category,
       brand: values.brand || null,
       basePrice: priceNum,
+      ...(costNum !== undefined ? { costPrice: costNum } : {}),
       shortDescription: trimmedShort,
       description: trimmedDesc,
       status: values.status,
@@ -348,7 +354,7 @@ export function ProductForm({
             </Select>
           </Field>
 
-          <Field label="Base price (৳)" required error={errors.basePrice}>
+          <Field label="Selling price (৳)" required error={errors.basePrice}>
             <NumberInput
               name="basePrice"
               required
@@ -357,6 +363,31 @@ export function ProductForm({
               placeholder="0.00"
               value={values.basePrice}
               onChange={(nextValue) => set("basePrice", nextValue)}
+            />
+          </Field>
+
+          <Field
+            label="Main / Buying price (৳)"
+            hint={(() => {
+              const s = toOptionalNumber(values.basePrice);
+              const c = toOptionalNumber(values.costPrice);
+              if (s !== undefined && c !== undefined) {
+                const margin = Math.round((s - c) * 100) / 100;
+                return margin >= 0
+                  ? `Estimated profit: +৳${margin} per piece`
+                  : `Loss warning: -৳${Math.abs(margin)} per piece`;
+              }
+              return "Your purchase cost — auto-calculates Net Profit in dashboard charts.";
+            })()}
+            error={errors.costPrice}
+          >
+            <NumberInput
+              name="costPrice"
+              min={0}
+              allowDecimal
+              placeholder="e.g. 500"
+              value={values.costPrice}
+              onChange={(nextValue) => set("costPrice", nextValue)}
             />
           </Field>
 

@@ -91,8 +91,8 @@ export default function AdminDashboardPage() {
         <Link href="/admin/reports" className="block rounded-2xl transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
         <Card>
           <CardHeader
-            title="Revenue overview"
-            description="Monthly revenue across the current year"
+            title="Revenue & profit overview"
+            description="Monthly sales revenue and net profit across the current year"
             action={
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700">
                 <Banknote className="size-3.5" /> BDT

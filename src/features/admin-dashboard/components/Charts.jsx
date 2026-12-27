@@ -50,8 +50,12 @@ export function RevenueAreaChart({ data = [], height = 280 }) {
         <AreaChart data={data} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="beraRevenueFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#7a1f3d" stopOpacity={0.32} />
-              <stop offset="100%" stopColor="#7a1f3d" stopOpacity={0.01} />
+              <stop offset="0%" stopColor="#800000" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="#800000" stopOpacity={0.01} />
+            </linearGradient>
+            <linearGradient id="beraProfitFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#059669" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="#059669" stopOpacity={0.01} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke="#ededf0" strokeDasharray="4 4" />
@@ -68,14 +72,24 @@ export function RevenueAreaChart({ data = [], height = 280 }) {
             cursor={{ stroke: "#ec9cba", strokeDasharray: "4 4" }}
             formatter={(value) => formatBDT(Number(value))}
           />
+          <Legend iconType="circle" wrapperStyle={{ fontSize: 12, paddingTop: 6 }} />
           <Area
             type="monotone"
             dataKey="revenue"
-            name="Revenue"
-            stroke="#7a1f3d"
+            name="Revenue (Sales)"
+            stroke="#800000"
             strokeWidth={2.5}
             fill="url(#beraRevenueFill)"
-            activeDot={{ r: 5, fill: "#7a1f3d", stroke: "#fff", strokeWidth: 2 }}
+            activeDot={{ r: 5, fill: "#800000", stroke: "#fff", strokeWidth: 2 }}
+          />
+          <Area
+            type="monotone"
+            dataKey="profit"
+            name="Net Profit"
+            stroke="#059669"
+            strokeWidth={2.5}
+            fill="url(#beraProfitFill)"
+            activeDot={{ r: 5, fill: "#059669", stroke: "#fff", strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>
