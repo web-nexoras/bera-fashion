@@ -57,8 +57,8 @@ export function StoreHeader({ categories = [] }) {
       </div>
 
       <div className="border-b border-ink-100 bg-white/95 backdrop-blur-md">
-        <div className="container-x flex h-18 items-center justify-between gap-4">
-          <button className="rounded-lg p-2 text-ink-700 lg:hidden" onClick={() => setMenuOpen((value) => !value)} aria-label="Toggle menu">
+        <div className="container-x flex h-14 items-center justify-between gap-2 sm:h-18 sm:gap-4">
+          <button className="rounded-lg p-1.5 text-ink-700 lg:hidden" onClick={() => setMenuOpen((value) => !value)} aria-label="Toggle menu">
             {menuOpen ? <X className="size-5"/> : <Menu className="size-5"/>}
           </button>
 
@@ -71,9 +71,9 @@ export function StoreHeader({ categories = [] }) {
               </Link>))}
           </nav>
 
-          <div className="flex items-center gap-1 sm:gap-2">
-            <button onClick={() => setSearchOpen((value) => !value)} className="rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700" aria-label="Search">
-              <Search className="size-5"/>
+          <div className="flex items-center gap-0.5 sm:gap-2">
+            <button onClick={() => setSearchOpen((value) => !value)} className="rounded-xl p-2 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:p-2.5" aria-label="Search">
+              <Search className="size-[18px] sm:size-5"/>
             </button>
             {user ? (
               <Link
@@ -85,19 +85,19 @@ export function StoreHeader({ categories = [] }) {
                 <UserAvatar src={user.avatar} name={user.name} size="sm" online />
               </Link>
             ) : (
-              <Link href="/sign-in" className="hidden rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:block" title="Sign in">
+              <Link href="/sign-in" className="hidden rounded-xl p-2 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:block sm:p-2.5" title="Sign in">
                 <UserRound className="size-5"/>
               </Link>
             )}
-            <Link href="/wishlist" aria-label="Wishlist" className="relative rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700">
-              <Heart className="size-5"/>
-              {wishlistCount > 0 && (<span className="absolute -right-0.5 -top-0.5 flex size-4.5 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white">
+            <Link href="/wishlist" aria-label="Wishlist" className="relative rounded-xl p-2 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:p-2.5">
+              <Heart className="size-[18px] sm:size-5"/>
+              {wishlistCount > 0 && (<span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white sm:-right-0.5 sm:-top-0.5 sm:size-4.5">
                   {wishlistCount}
                 </span>)}
             </Link>
-            <Link href="/cart" className="relative rounded-xl p-2.5 text-ink-600 hover:bg-brand-50 hover:text-brand-700">
-              <ShoppingBag className="size-5"/>
-              {summary.itemCount > 0 && (<span className="absolute -right-0.5 -top-0.5 flex size-4.5 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white">
+            <Link href="/cart" aria-label="Shopping bag" className="relative rounded-xl p-2 text-ink-600 hover:bg-brand-50 hover:text-brand-700 sm:p-2.5">
+              <ShoppingBag className="size-[18px] sm:size-5"/>
+              {summary.itemCount > 0 && (<span className="absolute right-0 top-0 flex size-4 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white sm:-right-0.5 sm:-top-0.5 sm:size-4.5">
                   {summary.itemCount}
                 </span>)}
             </Link>

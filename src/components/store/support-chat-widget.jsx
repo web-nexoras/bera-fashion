@@ -23,6 +23,21 @@ const QUICK_PROMPTS = [
   "Return policy?",
 ];
 
+function renderCleanText(text) {
+  const value = String(text || "");
+  const segments = value.split(/(\*\*[^*]+\*\*)/g);
+  return segments.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
 function getStatusMeta(status) {
   switch (status) {
     case "human_active":
@@ -115,15 +130,13 @@ export function SupportChatWidget() {
 
   useEffect(() => {
     if (!open) return;
-    const status = session?.status;
-    if (status !== "human_active" && status !== "needs_human") return;
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         loadSession({ silent: true });
       }
-    }, 15000);
+    }, 10000);
     return () => window.clearInterval(interval);
-  }, [open, session?.status, loadSession]);
+  }, [open, loadSession]);
 
   useEffect(() => {
     if (!open) return;
@@ -291,7 +304,7 @@ export function SupportChatWidget() {
                           : "rounded-bl-md border border-ink-200/80 bg-white text-ink-800"
                       )}
                     >
-                      {msg.text}
+                      {renderCleanText(msg.text)}
                     </div>
 
                     {msg.escalated && (

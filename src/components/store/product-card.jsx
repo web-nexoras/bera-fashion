@@ -66,7 +66,7 @@ export function ProductCard({ product, priority = false }) {
           />
         </Link>
 
-        <div className="absolute left-3 top-3 z-20 flex flex-col gap-1.5">
+        <div className="absolute left-2 top-2 z-20 flex flex-col gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
           {discount > 0 && <Badge tone="danger">-{discount}%</Badge>}
           {product.isNewArrival && <Badge tone="brand">New</Badge>}
           {product.isBestSeller && !product.isNewArrival && <Badge tone="gold">Bestseller</Badge>}
@@ -78,11 +78,11 @@ export function ProductCard({ product, priority = false }) {
           aria-label={favorite ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={favorite}
           className={cn(
-            "absolute right-3 top-3 z-20 flex size-9 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-colors",
+            "absolute right-2 top-2 z-20 flex size-7 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-colors sm:right-3 sm:top-3 sm:size-9",
             favorite ? "text-brand-700" : "text-ink-500 hover:text-brand-700",
           )}
         >
-          <Heart className={cn("size-4", favorite && "fill-current")} />
+          <Heart className={cn("size-3.5 sm:size-4", favorite && "fill-current")} />
         </button>
 
         {!inStock && (
@@ -90,7 +90,7 @@ export function ProductCard({ product, priority = false }) {
             data-testid="product-out-of-stock-overlay"
             className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-ink-900/45 backdrop-blur-[1px]"
           >
-            <span className="rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-800 shadow-sm">
+            <span className="rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-brand-800 shadow-sm sm:px-3.5 sm:py-1.5 sm:text-xs">
               Out of Stock
             </span>
           </div>
@@ -101,28 +101,28 @@ export function ProductCard({ product, priority = false }) {
             type="button"
             onClick={quickAdd}
             disabled={busy}
-            className="absolute inset-x-3 bottom-3 z-20 flex h-10 translate-y-16 items-center justify-center gap-2 rounded-xl bg-brand-700 text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 disabled:opacity-70"
+            className="absolute inset-x-2.5 bottom-2.5 z-20 hidden h-9 translate-y-16 items-center justify-center gap-2 rounded-xl bg-brand-700 text-xs font-bold text-white opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 disabled:opacity-70 sm:inset-x-3 sm:bottom-3 sm:flex sm:h-10"
           >
             <ShoppingBag className="size-4" /> Quick add
           </button>
         )}
       </div>
 
-      <div className="p-4">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="truncate text-[10px] font-bold uppercase tracking-wider text-ink-400">
+      <div className="p-2.5 sm:p-4">
+        <div className="mb-1 flex items-center justify-between gap-1 sm:mb-1.5 sm:gap-2">
+          <span className="truncate text-[9px] font-bold uppercase tracking-wider text-ink-400 sm:text-[10px]">
             {product.brand?.name || "BERA"}
           </span>
           <span
             data-testid="product-star-rating"
             aria-label={`Rated ${displayRating.toFixed(1)} out of 5`}
-            className="flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-ink-600"
+            className="flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-ink-600 sm:text-[11px]"
           >
             {Array.from({ length: 5 }, (_, idx) => (
               <Star
                 key={idx}
                 className={cn(
-                  "size-3",
+                  "size-2.5 sm:size-3",
                   idx < filledStars ? "fill-gold-500 text-gold-500" : "text-ink-200",
                 )}
               />
@@ -133,22 +133,22 @@ export function ProductCard({ product, priority = false }) {
 
         <Link
           href={`/products/${product.slug}`}
-          className="line-clamp-2 min-h-10 text-sm font-bold text-ink-800 transition-colors hover:text-brand-700"
+          className="line-clamp-2 min-h-8 text-xs font-bold leading-snug text-ink-800 transition-colors hover:text-brand-700 sm:min-h-10 sm:text-sm"
         >
           {product.name}
         </Link>
 
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-base font-extrabold text-brand-700">{formatBDT(price)}</span>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1 sm:mt-2.5 sm:gap-2">
+          <div className="flex items-baseline gap-1.5 sm:gap-2">
+            <span className="text-sm font-extrabold text-brand-700 sm:text-base">{formatBDT(price)}</span>
             {compareAt && compareAt > price && (
-              <span className="text-xs text-ink-400 line-through">{formatBDT(compareAt)}</span>
+              <span className="text-[10px] text-ink-400 line-through sm:text-xs">{formatBDT(compareAt)}</span>
             )}
           </div>
           <span
             data-testid="product-stock-status"
             className={cn(
-              "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+              "rounded-full px-1.5 py-0.5 text-[9px] font-semibold sm:px-2 sm:text-[10px]",
               inStock ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700",
             )}
           >

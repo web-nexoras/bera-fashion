@@ -55,7 +55,7 @@ export default async function HomePage() {
 
       <CategoryShowcase categories={categories} />
 
-      <section className="bg-white py-18 sm:py-24">
+      <section className="bg-white py-10 sm:py-18 lg:py-24">
         <div className="container-x">
           <SectionHeading
             eyebrow="The edit"
@@ -65,7 +65,7 @@ export default async function HomePage() {
             href="/products"
           />
           {featured.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {featured.slice(0, 8).map((product, index) => (
                 <ProductCard key={product._id} product={product} priority={index < 4} />
               ))}
@@ -81,7 +81,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="container-x py-18 sm:py-24">
+      <section className="container-x py-10 sm:py-18 lg:py-24">
         <SectionHeading
           eyebrow="Just landed"
           title="New arrivals"
@@ -90,9 +90,9 @@ export default async function HomePage() {
           href="/products?isNewArrival=true"
         />
         {arrivals.length > 0 ? (
-          <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+          <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0">
             {arrivals.map((product) => (
-              <div key={product._id} className="w-[72%] shrink-0 snap-start sm:w-[45%] lg:w-[24%]">
+              <div key={product._id} className="w-[62%] shrink-0 snap-start sm:w-[45%] lg:w-[24%]">
                 <ProductCard product={product} />
               </div>
             ))}
@@ -109,7 +109,7 @@ export default async function HomePage() {
 
       <PromoBannersSection promoLeft={banners.promoLeft} promoRight={banners.promoRight} />
 
-      <section className="bg-brand-50/60 py-18 sm:py-24">
+      <section className="bg-brand-50/60 py-10 sm:py-18 lg:py-24">
         <div className="container-x">
           <SectionHeading
             eyebrow="Most loved"
@@ -119,7 +119,7 @@ export default async function HomePage() {
             href="/products?isBestSeller=true"
           />
           {bestSellers.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
               {bestSellers.slice(0, 4).map((product) => (
                 <ProductCard key={product._id} product={product} />
               ))}

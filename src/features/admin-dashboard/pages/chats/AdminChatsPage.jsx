@@ -29,6 +29,21 @@ const STATUS_TABS = [
   { key: "resolved", label: "Resolved" },
 ];
 
+function renderCleanText(text) {
+  const value = String(text || "");
+  const segments = value.split(/(\*\*[^*]+\*\*)/g);
+  return segments.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return part;
+  });
+}
+
 function statusBadge(status) {
   switch (status) {
     case "needs_human":
@@ -477,7 +492,7 @@ export default function AdminChatsPage() {
                             : "rounded-br-md border border-[#C9A24B]/40 bg-[#FFFDF7] text-ink-800"
                         )}
                       >
-                        {msg.text}
+                        {renderCleanText(msg.text)}
                       </div>
 
                       {Array.isArray(msg.suggestedProducts) && msg.suggestedProducts.length > 0 && (

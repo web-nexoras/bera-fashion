@@ -6,7 +6,7 @@ import { safeImageSrc } from "@/lib/utils";
 
 export function CategoryShowcase({ categories = [] }) {
   return (
-    <section className="container-x py-18 sm:py-24">
+    <section className="container-x py-10 sm:py-18 lg:py-24">
       <SectionHeading
         eyebrow="Shop by category"
         title="Find your next favourite"
