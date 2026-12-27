@@ -72,6 +72,8 @@ export function SupportChatWidget() {
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
   const loadedRef = useRef(false);
+  const isNearBottomRef = useRef(true);
+  const forceScrollNextRef = useRef(true);
 
   const loadSession = useCallback(async ({ silent = false } = {}) => {
     const visitorId = getVisitorId();
@@ -141,10 +143,19 @@ export function SupportChatWidget() {
   useEffect(() => {
     if (!open) return;
     const el = scrollRef.current;
-    if (el) {
+    if (!el) return;
+    if (forceScrollNextRef.current || isNearBottomRef.current) {
       el.scrollTop = el.scrollHeight;
+      forceScrollNextRef.current = false;
     }
   }, [open, messages, sending]);
+
+  const handleChatScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    isNearBottomRef.current = distanceFromBottom < 90;
+  };
 
   const sendMessage = useCallback(
     async (rawText) => {
@@ -154,6 +165,7 @@ export function SupportChatWidget() {
       if (!visitorId) return;
 
       const optimisticId = `temp-${Date.now()}`;
+      forceScrollNextRef.current = true;
       setInput("");
       setError("");
       setSending(true);
@@ -264,7 +276,8 @@ export function SupportChatWidget() {
 
           <div
             ref={scrollRef}
-            className="flex-1 space-y-3.5 overflow-y-auto bg-[#FAF7F5] px-4 py-4"
+            onScroll={handleChatScroll}
+            className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain bg-[#FAF7F5] px-4 py-4 scroll-smooth"
           >
             {loadingSession ? (
               <div className="flex h-full items-center justify-center gap-2 text-xs text-ink-500">

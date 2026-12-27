@@ -31,13 +31,6 @@ export function AdminOrderDetailModal({ detail, setDetail, userRole, onRefresh }
   const attempts = Array.isArray(detail?.paymentAttempts) ? detail.paymentAttempts : [];
   const pendingAttempt = attempts.find((a) => a.status === "awaiting_verification" || a.status === "partial") || null;
 
-  const isPermanentDeleteBlocked = Boolean(
-    detail
-    && (["paid", "overpaid", "cod_collected"].includes(detail.paymentStatus)
-      || ["shipped", "delivered", "return_requested", "returned"].includes(detail.orderStatus)
-      || Number(detail.receivedAmount || 0) > 0),
-  );
-
   const invalidateAll = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: UNSEEN_COUNT_QUERY_KEY }),
@@ -119,18 +112,17 @@ export function AdminOrderDetailModal({ detail, setDetail, userRole, onRefresh }
   const handleOwnerDelete = async (event) => {
     event.preventDefault();
     if (!detail || deleting) return;
-    if (deleteReason.trim().length < 5) {
-      toast.error("Provide a deletion reason (at least 5 characters).");
-      return;
-    }
     setDeleting(true);
-    const res = await ownerDeleteOrder(detail._id, deleteReason.trim());
+    const res = await ownerDeleteOrder(
+      detail._id,
+      deleteReason.trim() || "Removed by admin from order history",
+    );
     setDeleting(false);
     if (!res?.success) {
-      toast.error(res?.message || "Could not permanently delete order.");
+      toast.error(res?.message || "Could not delete order.");
       return;
     }
-    toast.success(`Order ${detail.orderNumber} permanently deleted.`);
+    toast.success(`Order ${detail.orderNumber} removed from order history (preserved in database).`);
     setDeleteOpen(false);
     setDeleteReason("");
     setDetail(null);
@@ -165,9 +157,9 @@ export function AdminOrderDetailModal({ detail, setDetail, userRole, onRefresh }
               <Button type="button" size="sm" variant="outline" loading={archiving} onClick={() => void handleToggleArchive()}>
                 {detail.isArchived ? <><ArchiveRestore className="size-3.5" /> Restore</> : <><Archive className="size-3.5" /> Archive</>}
               </Button>
-              {userRole === "admin" && !isPermanentDeleteBlocked && (
+              {userRole === "admin" && (
                 <Button type="button" size="sm" variant="danger" onClick={() => { setDeleteReason(""); setDeleteOpen(true); }}>
-                  <Trash2 className="size-3.5" /> Delete permanently
+                  <Trash2 className="size-3.5" /> Delete
                 </Button>
               )}
             </div>
@@ -186,17 +178,19 @@ export function AdminOrderDetailModal({ detail, setDetail, userRole, onRefresh }
           {deleteOpen && (
             <form onSubmit={handleOwnerDelete} className="space-y-3 rounded-xl border border-red-300 bg-red-50/70 p-4">
               <p className="flex items-center gap-2 text-xs font-bold text-red-900">
-                <ShieldAlert className="size-4" /> Permanent Admin Delete (Never-Paid Orders Only)
+                <ShieldAlert className="size-4" /> Remove Order from History
+              </p>
+              <p className="text-xs text-red-800/90">
+                This will remove <strong>{detail.orderNumber}</strong> from the Admin order list while keeping the record safely stored in the database.
               </p>
               <Input
                 value={deleteReason}
                 onChange={(e) => setDeleteReason(e.target.value)}
-                placeholder="Mandatory audit reason (min 5 characters)"
-                required
+                placeholder="Optional note (leave blank if not needed)"
               />
               <div className="flex justify-end gap-2">
                 <Button type="button" size="sm" variant="outline" onClick={() => setDeleteOpen(false)}>Cancel</Button>
-                <Button type="submit" size="sm" variant="danger" loading={deleting}>Confirm Permanent Delete</Button>
+                <Button type="submit" size="sm" variant="danger" loading={deleting}>Confirm Delete</Button>
               </div>
             </form>
           )}
