@@ -40,8 +40,8 @@ export function CategoryShowcase({ categories = [] }) {
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-brand-950/85 via-brand-950/25 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-3 sm:p-5">
-                <p className="line-clamp-2 font-display text-sm font-bold leading-snug text-white drop-shadow-xs sm:text-base lg:text-lg">
+              <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-5">
+                <p className="line-clamp-2 font-display text-xs font-bold leading-tight text-white drop-shadow-xs sm:text-base sm:leading-snug lg:text-lg">
                   {category.name}
                 </p>
                 {category.productCount !== undefined && (

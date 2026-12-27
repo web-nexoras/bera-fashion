@@ -66,7 +66,7 @@ export function ProductCard({ product, priority = false }) {
           />
         </Link>
 
-        <div className="absolute left-2 top-2 z-20 flex flex-col gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
+        <div className="pointer-events-none absolute left-2 top-2 z-20 flex flex-col gap-1 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100 sm:left-3 sm:top-3 sm:gap-1.5">
           {discount > 0 && <Badge tone="danger">-{discount}%</Badge>}
           {product.isNewArrival && <Badge tone="brand">New</Badge>}
           {product.isBestSeller && !product.isNewArrival && <Badge tone="gold">Bestseller</Badge>}
@@ -78,7 +78,7 @@ export function ProductCard({ product, priority = false }) {
           aria-label={favorite ? "Remove from wishlist" : "Add to wishlist"}
           aria-pressed={favorite}
           className={cn(
-            "absolute right-2 top-2 z-20 flex size-7 items-center justify-center rounded-full bg-white/95 shadow-sm backdrop-blur transition-colors sm:right-3 sm:top-3 sm:size-9",
+            "absolute right-2 top-2 z-20 flex size-7 items-center justify-center rounded-full bg-white/95 opacity-0 shadow-sm backdrop-blur transition-all duration-200 group-hover:opacity-100 group-focus-within:opacity-100 sm:right-3 sm:top-3 sm:size-9",
             favorite ? "text-brand-700" : "text-ink-500 hover:text-brand-700",
           )}
         >
@@ -110,7 +110,7 @@ export function ProductCard({ product, priority = false }) {
 
       <div className="p-2.5 sm:p-4">
         <div className="mb-1 flex items-center justify-between gap-1 sm:mb-1.5 sm:gap-2">
-          <span className="truncate text-[9px] font-bold uppercase tracking-wider text-ink-400 sm:text-[10px]">
+          <span className="hidden truncate text-[10px] font-bold uppercase tracking-wider text-ink-400 sm:inline">
             {product.brand?.name || "BERA"}
           </span>
           <span

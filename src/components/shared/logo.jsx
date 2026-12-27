@@ -12,10 +12,10 @@ export function Logo({ href = "/", compact = false, light = false, className }) 
   const textSub = light ? "text-brand-100/80" : "text-brand-700/80";
 
   const content = (
-    <span className={cn("group inline-flex items-center gap-3 select-none", className)}>
+    <span className={cn("group inline-flex items-center gap-2 select-none sm:gap-3", className)}>
       <span
         className={cn(
-          "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 ease-out group-hover:scale-105",
+          "relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 ease-out group-hover:scale-105 sm:h-10 sm:w-10",
           light
             ? "bg-white/10 ring-1 ring-white/25 backdrop-blur-sm"
             : "bg-gradient-to-br from-brand-50 via-white to-brand-100/70 ring-1 ring-brand-200/80 shadow-[0_8px_20px_-10px_rgba(140,45,76,0.35)]"
@@ -25,7 +25,7 @@ export function Logo({ href = "/", compact = false, light = false, className }) 
           viewBox="0 0 40 40"
           fill="none"
           aria-hidden="true"
-          className="h-7 w-7"
+          className="h-5.5 w-5.5 sm:h-7 sm:w-7"
         >
           {/* Outer faceted boutique crest */}
           <path
@@ -62,7 +62,7 @@ export function Logo({ href = "/", compact = false, light = false, className }) 
         <span className="flex flex-col leading-none">
           <span
             className={cn(
-              "font-display text-[1.22rem] font-semibold tracking-[0.2em] transition-colors",
+              "font-display text-base font-semibold tracking-[0.14em] transition-colors sm:text-[1.22rem] sm:tracking-[0.2em]",
               textPrimary
             )}
           >
@@ -70,7 +70,7 @@ export function Logo({ href = "/", compact = false, light = false, className }) 
           </span>
           <span
             className={cn(
-              "mt-1 text-[9.5px] font-semibold uppercase tracking-[0.32em]",
+              "mt-1 hidden text-[9.5px] font-semibold uppercase tracking-[0.32em] sm:block",
               textSub
             )}
           >
