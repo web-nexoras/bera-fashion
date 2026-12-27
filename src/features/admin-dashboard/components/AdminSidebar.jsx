@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Building2, CreditCard, ExternalLink, LayoutDashboard, Package, RotateCcw, Settings, ShoppingCart, Tags, Ticket, Users, Warehouse, X, } from "lucide-react";
+import { BarChart3, Building2, CreditCard, ExternalLink, Image as ImageIcon, LayoutDashboard, MessageSquare, Package, RotateCcw, Settings, ShoppingCart, Tags, Ticket, Users, Warehouse, X, } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { useAdminUnseenOrders } from "@/features/admin-dashboard/hooks/useAdminUnseenOrders";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,7 @@ const groups = [
         items: [
             { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
             { href: "/admin/products", label: "Products", icon: Package },
+            { href: "/admin/banners", label: "Banners", icon: ImageIcon },
             { href: "/admin/categories", label: "Categories", icon: Tags },
             { href: "/admin/brands", label: "Brands", icon: Building2 },
             { href: "/admin/inventory", label: "Inventory", icon: Warehouse },
@@ -30,6 +31,7 @@ const groups = [
         heading: "Customers",
         items: [
             { href: "/admin/customers", label: "Customers", icon: Users },
+            { href: "/admin/chats", label: "Support Chats", icon: MessageSquare },
             { href: "/admin/returns", label: "Returns", icon: RotateCcw },
             { href: "/admin/transactions", label: "Transactions", icon: CreditCard },
         ],

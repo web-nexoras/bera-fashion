@@ -11,17 +11,17 @@ export default async function CategoriesPage() {
     const envelope = await getCategories();
     const categories = envelope.data ?? [];
     return (<>
-      <section className="relative overflow-hidden bg-brand-900 py-16 text-white sm:py-22">
+      <section className="relative overflow-hidden bg-brand-900 py-10 text-white sm:py-20">
         <div className="absolute inset-0 opacity-30">
           <Image src={unsplashPhoto("photo-1483985988355-763728e1935b", 1600)} alt="Fashion collection" fill sizes="100vw" className="object-cover"/>
         </div>
         <div className="absolute inset-0 bg-gradient-to-r from-brand-900/95 via-brand-900/80 to-brand-800/35"/>
         <div className="container-x relative">
-          <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-300">The collections</p>
-          <h1 className="mt-3 max-w-2xl font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
+          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold-300 sm:text-[11px] sm:tracking-[0.25em]">The collections</p>
+          <h1 className="mt-2 max-w-2xl font-display text-2xl font-bold tracking-tight text-white sm:mt-3 sm:text-4xl lg:text-5xl">
             Shop by category
           </h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85">
+          <p className="mt-2.5 max-w-xl text-xs leading-relaxed text-white/85 sm:mt-4 sm:text-sm">
             Explore the BERA world, one thoughtfully curated collection at a time.
           </p>
         </div>

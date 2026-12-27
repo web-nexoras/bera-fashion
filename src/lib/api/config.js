@@ -20,7 +20,11 @@ function candidateBackendBases() {
         .filter((p) => Number.isInteger(p) && p > 0);
     const localPorts = Array.from(new Set([...ports, ...DEFAULT_LOCAL_PORTS]));
     const localBases = localPorts.map((port) => `http://127.0.0.1:${port}/api/v1`);
-    return Array.from(new Set([API_BASE_URL, ...extra, ...localBases].map((u) => u.replace(/\/$/, ""))));
+    const ordered =
+        process.env.NODE_ENV === "production"
+            ? [API_BASE_URL, ...extra, ...localBases]
+            : [...localBases, API_BASE_URL, ...extra];
+    return Array.from(new Set(ordered.map((u) => u.replace(/\/$/, ""))));
 }
 
 async function isBeraBackend(baseUrl) {

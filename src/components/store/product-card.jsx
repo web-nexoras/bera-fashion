@@ -85,6 +85,17 @@ export function ProductCard({ product, priority = false }) {
           <Heart className={cn("size-4", favorite && "fill-current")} />
         </button>
 
+        {!inStock && (
+          <div
+            data-testid="product-out-of-stock-overlay"
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-ink-900/45 backdrop-blur-[1px]"
+          >
+            <span className="rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-800 shadow-sm">
+              Out of Stock
+            </span>
+          </div>
+        )}
+
         {inStock && (
           <button
             type="button"
@@ -127,11 +138,22 @@ export function ProductCard({ product, priority = false }) {
           {product.name}
         </Link>
 
-        <div className="mt-2.5 flex items-center gap-2">
-          <span className="text-base font-extrabold text-brand-700">{formatBDT(price)}</span>
-          {compareAt && compareAt > price && (
-            <span className="text-xs text-ink-400 line-through">{formatBDT(compareAt)}</span>
-          )}
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-base font-extrabold text-brand-700">{formatBDT(price)}</span>
+            {compareAt && compareAt > price && (
+              <span className="text-xs text-ink-400 line-through">{formatBDT(compareAt)}</span>
+            )}
+          </div>
+          <span
+            data-testid="product-stock-status"
+            className={cn(
+              "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+              inStock ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700",
+            )}
+          >
+            {inStock ? "In Stock" : "Out of Stock"}
+          </span>
         </div>
       </div>
     </article>

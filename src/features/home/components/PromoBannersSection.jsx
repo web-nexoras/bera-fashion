@@ -1,56 +1,78 @@
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
+import { safeImageSrc } from "@/lib/utils";
 import { PROMO_BANNERS } from "../data/homeData";
 
-export function PromoBannersSection() {
-  const { left, right } = PROMO_BANNERS;
+function mapPromo(custom, fallback) {
+  if (!custom) return fallback;
+  return {
+    image: safeImageSrc(custom.imageUrl),
+    alt: custom.title || fallback.alt,
+    eyebrow: custom.eyebrow || fallback.eyebrow,
+    title: custom.title || fallback.title,
+    copy: custom.subtitle || "",
+    href: custom.ctaHref || "/products",
+    cta: custom.ctaLabel || "Shop now",
+  };
+}
+
+export function PromoBannersSection({ promoLeft = null, promoRight = null }) {
+  const left = mapPromo(promoLeft, PROMO_BANNERS.left);
+  const right = mapPromo(promoRight, PROMO_BANNERS.right);
 
   return (
-    <section className="container-x pb-18 sm:pb-24">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="card-3d group relative min-h-96 overflow-hidden rounded-3xl bg-brand-900 shadow-soft">
+    <section className="container-x pb-14 sm:pb-24">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <div className="card-3d group relative min-h-64 overflow-hidden rounded-2xl bg-brand-900 shadow-soft sm:min-h-88 sm:rounded-3xl lg:min-h-96">
           <Image
             src={left.image}
             alt={left.alt}
             fill
+            unoptimized={left.image.startsWith("http")}
             sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover opacity-95 transition-transform duration-700 group-hover:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-brand-900/75 via-brand-900/35 to-transparent" />
-          <div className="relative flex h-full min-h-96 flex-col justify-end p-8 sm:p-10">
-            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-300">{left.eyebrow}</p>
-            <h3 className="mt-3 max-w-sm font-display text-3xl font-bold leading-tight text-white sm:text-4xl">
+          <div className="absolute inset-0 bg-gradient-to-r from-brand-900/80 via-brand-900/40 to-transparent" />
+          <div className="relative flex h-full min-h-64 flex-col justify-end p-5 sm:min-h-88 sm:p-8 lg:min-h-96 lg:p-10">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold-300 sm:text-[11px] sm:tracking-[0.25em]">{left.eyebrow}</p>
+            <h3 className="mt-2 max-w-sm font-display text-xl font-bold leading-snug text-white sm:mt-3 sm:text-3xl sm:leading-tight lg:text-4xl">
               {left.title}
             </h3>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/90">{left.copy}</p>
-            <ButtonLink href={left.href} variant="gold" className="mt-6 w-fit">
-              {left.cta} <ArrowRight className="size-4" />
+            {left.copy && (
+              <p className="mt-2 max-w-sm text-xs leading-relaxed text-white/90 sm:mt-3 sm:text-sm">{left.copy}</p>
+            )}
+            <ButtonLink href={left.href} variant="gold" size="sm" className="mt-4 w-fit sm:mt-6">
+              {left.cta} <ArrowRight className="size-3.5 sm:size-4" />
             </ButtonLink>
           </div>
         </div>
 
-        <div className="card-3d group relative min-h-96 overflow-hidden rounded-3xl bg-brand-900 shadow-soft">
+        <div className="card-3d group relative min-h-64 overflow-hidden rounded-2xl bg-brand-900 shadow-soft sm:min-h-88 sm:rounded-3xl lg:min-h-96">
           <Image
             src={right.image}
             alt={right.alt}
             fill
+            unoptimized={right.image.startsWith("http")}
             sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover opacity-90 transition-transform duration-700 group-hover:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-l from-brand-900/75 via-brand-900/35 to-transparent" />
-          <div className="relative ml-auto flex h-full min-h-96 max-w-md flex-col justify-end p-8 text-right sm:p-10">
-            <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-300">{right.eyebrow}</p>
-            <h3 className="mt-3 font-display text-3xl font-bold leading-tight text-white sm:text-4xl">
+          <div className="absolute inset-0 bg-gradient-to-l from-brand-900/80 via-brand-900/40 to-transparent" />
+          <div className="relative ml-auto flex h-full min-h-64 max-w-md flex-col justify-end p-5 text-right sm:min-h-88 sm:p-8 lg:min-h-96 lg:p-10">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold-300 sm:text-[11px] sm:tracking-[0.25em]">{right.eyebrow}</p>
+            <h3 className="mt-2 font-display text-xl font-bold leading-snug text-white sm:mt-3 sm:text-3xl sm:leading-tight lg:text-4xl">
               {right.title}
             </h3>
-            <p className="mt-3 text-sm leading-relaxed text-white/90">{right.copy}</p>
+            {right.copy && (
+              <p className="mt-2 text-xs leading-relaxed text-white/90 sm:mt-3 sm:text-sm">{right.copy}</p>
+            )}
             <ButtonLink
               href={right.href}
               variant="outline"
-              className="mt-6 ml-auto w-fit border-white/50 bg-white/15 text-white backdrop-blur-sm hover:border-gold-300 hover:bg-brand-800 hover:text-gold-300"
+              size="sm"
+              className="mt-4 ml-auto w-fit border-white/50 bg-white/15 text-white backdrop-blur-sm hover:border-gold-300 hover:bg-brand-800 hover:text-gold-300 sm:mt-6"
             >
-              {right.cta} <ArrowRight className="size-4" />
+              {right.cta} <ArrowRight className="size-3.5 sm:size-4" />
             </ButtonLink>
           </div>
         </div>

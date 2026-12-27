@@ -8,6 +8,7 @@ import { Package } from "lucide-react";
 import {
   fetchBestSellers,
   fetchFeaturedProducts,
+  fetchHomeBanners,
   fetchHomeCategories,
   fetchNewArrivals,
 } from "./api/homeApi";
@@ -18,11 +19,12 @@ import { PromoBannersSection } from "./components/PromoBannersSection";
 import { ValuePropsSection } from "./components/ValuePropsSection";
 
 export default async function HomePage() {
-  const [categories, featured, arrivals, bestSellers] = await Promise.all([
+  const [categories, featured, arrivals, bestSellers, banners] = await Promise.all([
     fetchHomeCategories(),
     fetchFeaturedProducts(8),
     fetchNewArrivals(8),
     fetchBestSellers(8),
+    fetchHomeBanners(),
   ]);
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -49,7 +51,7 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd data={organizationJsonLd} />
-      <HeroSlider />
+      <HeroSlider slides={banners.hero} />
 
       <CategoryShowcase categories={categories} />
 
@@ -105,7 +107,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      <PromoBannersSection />
+      <PromoBannersSection promoLeft={banners.promoLeft} promoRight={banners.promoRight} />
 
       <section className="bg-brand-50/60 py-18 sm:py-24">
         <div className="container-x">

@@ -20,23 +20,17 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { PageHeading } from "@/components/ui/section-heading";
 import { getAddresses } from "@/api/account.js";
 import { checkout, getPaymentConfig, getShippingCharge } from "@/api/orders.js";
-import { BD_DIVISIONS, getDistrictsForDivision, getUpazilasForDistrict } from "@/lib/bdGeo";
+import { BD_DIVISIONS } from "@/lib/bdGeo";
 import { PENDING_ORDER_ITEM_KEY } from "@/lib/constants";
-import { bangladeshPhone, postalCodeField, sanitizeDigitsInput, sanitizePhoneInput } from "@/lib/validation";
+import { bangladeshPhone, sanitizePhoneInput } from "@/lib/validation";
 import { cn, formatBDT } from "@/lib/utils";
 import { trackAnalyticsEvent } from "@/lib/analytics";
 
 const checkoutSchema = z.object({
   recipientName: z.string().trim().min(2, "Enter the recipient's name"),
   phone: bangladeshPhone,
-  addressLine1: z.string().trim().min(5, "Address must be at least 5 characters"),
-  addressLine2: z.string().trim().max(120, "This field is too long").optional(),
-  area: z.string().trim().max(100, "Area name is too long").optional(),
-  upazila: z.string().trim().max(100, "Upazila/Thana name is too long").optional(),
-  city: z.string().trim().min(2, "City / Area is required"),
-  district: z.string().trim().min(2, "Select a district"),
   division: z.string().min(2, "Select a division"),
-  postalCode: postalCodeField,
+  addressLine1: z.string().trim().min(5, "Address must be at least 5 characters"),
   couponCode: z.string().trim().optional(),
   notes: z.string().trim().max(500, "Please keep notes under 500 characters").optional(),
 });
@@ -81,25 +75,14 @@ export default function CheckoutPage() {
     defaultValues: {
       recipientName: "",
       phone: "",
-      addressLine1: "",
-      addressLine2: "",
-      area: "",
-      upazila: "Banani",
-      city: "Dhaka",
-      district: "Dhaka",
       division: "Dhaka",
-      postalCode: "",
+      addressLine1: "",
       couponCode: "",
       notes: "",
     },
   });
 
   const divisionValue = useWatch({ control, name: "division" });
-  const districtValue = useWatch({ control, name: "district" });
-  const areaValue = useWatch({ control, name: "area" });
-
-  const districtOptions = useMemo(() => getDistrictsForDivision(divisionValue), [divisionValue]);
-  const upazilaOptions = useMemo(() => getUpazilasForDistrict(districtValue), [districtValue]);
 
   const paymentConfigQuery = useQuery({
     queryKey: ["payments", "config"],
@@ -110,10 +93,10 @@ export default function CheckoutPage() {
   });
 
   const shippingQuery = useQuery({
-    queryKey: ["shipping", "charge", districtValue || "Dhaka", areaValue || ""],
-    enabled: Boolean((districtValue || "").trim().length >= 2),
+    queryKey: ["shipping", "charge", divisionValue || "Dhaka"],
+    enabled: Boolean((divisionValue || "").trim().length >= 2),
     queryFn: async () => {
-      const res = await getShippingCharge(districtValue || "Dhaka", areaValue || "");
+      const res = await getShippingCharge(divisionValue || "Dhaka", "");
       return res?.success ? res.data : null;
     },
   });
@@ -137,14 +120,8 @@ export default function CheckoutPage() {
         ...getValues(),
         recipientName: address.recipientName,
         phone: address.phone,
+        division: address.division || "Dhaka",
         addressLine1: address.addressLine1,
-        addressLine2: address.addressLine2 ?? "",
-        area: address.area ?? "",
-        upazila: address.upazila ?? "",
-        city: address.city,
-        district: address.district,
-        division: address.division,
-        postalCode: address.postalCode ?? "",
       });
     },
     [getValues, reset],
@@ -228,12 +205,12 @@ export default function CheckoutPage() {
   };
 
   const fallbackDelivery =
-    (districtValue || "").trim().toLowerCase() === "dhaka"
+    (divisionValue || "").trim().toLowerCase() === "dhaka"
       ? (paymentConfigQuery.data?.deliveryChargeInsideDhaka ?? 80)
       : (paymentConfigQuery.data?.deliveryChargeOutsideDhaka ?? 150);
   const displayShipping =
     shippingQuery.data?.charge !== undefined ? Number(shippingQuery.data.charge) : fallbackDelivery;
-  const displayZone = shippingQuery.data?.zoneName || ((districtValue || "").trim().toLowerCase() === "dhaka" ? "Inside Dhaka" : "Outside Dhaka");
+  const displayZone = shippingQuery.data?.zoneName || ((divisionValue || "").trim().toLowerCase() === "dhaka" ? "Inside Dhaka" : "Outside Dhaka");
   const displayTotal = Math.max(0, summary.subtotal + displayShipping - summary.discountAmount);
 
   const openReviewPopup = (values) => {
@@ -260,13 +237,9 @@ export default function CheckoutPage() {
       phone: values.phone,
       ...(user?.email ? { email: user.email } : {}),
       addressLine1: values.addressLine1,
-      addressLine2: values.addressLine2 || undefined,
-      area: values.area || values.upazila || undefined,
-      upazila: values.upazila || undefined,
-      city: values.city,
-      district: values.district,
+      city: values.division,
+      district: values.division,
       division: values.division,
-      postalCode: values.postalCode || undefined,
       isDefault: selected?.isDefault ?? false,
     };
 
@@ -378,7 +351,7 @@ export default function CheckoutPage() {
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form id="checkout-form" onSubmit={handleSubmit(openReviewPopup)} className="space-y-5" noValidate>
           <Card className="overflow-hidden">
-            <StepHeader title="Delivery address" description="Choose your division, district, upazila and delivery location." />
+            <StepHeader title="Delivery address" description="Enter your delivery details." />
             <CardBody className="space-y-5">
               {isAuthenticated && addresses.length > 0 && (
                 <div>
@@ -437,91 +410,16 @@ export default function CheckoutPage() {
                   />
                 </Field>
 
-                <Field label="Division" required error={errors.division?.message}>
-                  <Select
-                    {...register("division")}
-                    onChange={(e) => {
-                      const nextDiv = e.target.value;
-                      setValue("division", nextDiv);
-                      const nextDistricts = getDistrictsForDivision(nextDiv);
-                      const firstDistrict = nextDistricts[0] || "";
-                      setValue("district", firstDistrict);
-                      const nextUpazilas = getUpazilasForDistrict(firstDistrict);
-                      setValue("upazila", nextUpazilas[0] || "");
-                      if (firstDistrict) setValue("city", firstDistrict);
-                    }}
-                  >
+                <Field label="Division" required error={errors.division?.message} className="sm:col-span-2">
+                  <Select {...register("division")}>
                     {BD_DIVISIONS.map((div) => (
                       <option key={div} value={div}>{div}</option>
                     ))}
                   </Select>
                 </Field>
 
-                <Field label="District" required error={errors.district?.message}>
-                  <Select
-                    {...register("district")}
-                    onChange={(e) => {
-                      const nextDist = e.target.value;
-                      setValue("district", nextDist);
-                      const nextUpazilas = getUpazilasForDistrict(nextDist);
-                      setValue("upazila", nextUpazilas[0] || "");
-                      setValue("city", nextUpazilas[0] || nextDist);
-                    }}
-                  >
-                    {districtOptions.map((dist) => (
-                      <option key={dist} value={dist}>{dist}</option>
-                    ))}
-                    {!districtOptions.includes(districtValue) && districtValue && (
-                      <option value={districtValue}>{districtValue}</option>
-                    )}
-                  </Select>
-                </Field>
-
-                <Field label="Upazila / Thana" error={errors.upazila?.message}>
-                  {upazilaOptions.length > 0 ? (
-                    <Select
-                      {...register("upazila")}
-                      onChange={(e) => {
-                        setValue("upazila", e.target.value);
-                        if (e.target.value) setValue("city", e.target.value);
-                      }}
-                    >
-                      <option value="">Select Upazila / Thana</option>
-                      {upazilaOptions.map((upazila) => (
-                        <option key={upazila} value={upazila}>{upazila}</option>
-                      ))}
-                    </Select>
-                  ) : (
-                    <Input {...register("upazila")} placeholder="e.g. Sadar" />
-                  )}
-                </Field>
-
-                <Field label="Area / Neighbourhood" error={errors.area?.message}>
-                  <Input {...register("area")} placeholder="e.g. Block B, Banani" />
-                </Field>
-
-                <Field label="City / Town" required error={errors.city?.message}>
-                  <Input {...register("city")} placeholder="e.g. Dhaka" autoComplete="address-level2" />
-                </Field>
-
-                <Field label="Postal code" error={errors.postalCode?.message}>
-                  <Input
-                    {...register("postalCode")}
-                    placeholder="e.g. 1213"
-                    inputMode="numeric"
-                    autoComplete="postal-code"
-                    onInput={(e) => {
-                      e.currentTarget.value = sanitizeDigitsInput(e.currentTarget.value, 10);
-                    }}
-                  />
-                </Field>
-
                 <Field label="Full street address" required error={errors.addressLine1?.message} className="sm:col-span-2">
-                  <Input {...register("addressLine1")} placeholder="House 12, Road 5, Block B" autoComplete="address-line1" />
-                </Field>
-
-                <Field label="Apartment / Landmark (optional)" error={errors.addressLine2?.message} className="sm:col-span-2">
-                  <Input {...register("addressLine2")} placeholder="Floor, flat number or nearby landmark" autoComplete="address-line2" />
+                  <Input {...register("addressLine1")} placeholder="Enter your full address" autoComplete="street-address" />
                 </Field>
               </div>
 

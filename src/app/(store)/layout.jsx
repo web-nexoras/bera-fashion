@@ -1,5 +1,6 @@
 import { StoreHeader } from "@/components/layout/store-header";
 import { StoreFooter } from "@/components/layout/store-footer";
+import { SupportChatWidget } from "@/components/store/support-chat-widget";
 import { getCategories } from "@/api/products";
 export default async function StoreLayout({ children }) {
     const envelope = await getCategories();
@@ -8,5 +9,6 @@ export default async function StoreLayout({ children }) {
       <StoreHeader categories={categories}/>
       <main className="flex-1">{children}</main>
       <StoreFooter />
+      <SupportChatWidget />
     </div>);
 }

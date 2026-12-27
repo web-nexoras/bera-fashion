@@ -36,8 +36,8 @@ async function forward(request, context) {
     const apiPathname = pathname.split("?")[0];
     const isPaymentTokenAction = /^admin\/payment-settings\/(confirm|revoke)$/.test(apiPathname);
     const requiresAccount = /^(users\/|orders\/(?!track(?:\/|$))|returns(?:\/|$)|wishlist(?:\/|$)|payments\/(my-transactions|initiate|manual)|auth\/(change-password|2fa))/.test(apiPathname);
-    const adminRead = !isPaymentTokenAction && /^(admin\/|analytics\/admin\/|users\/admin\/|orders\/admin\/|payments\/admin\/|returns\/admin\/|inventory(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$)|settings(?:\/|$))/.test(apiPathname);
-    const adminMutation = method !== "GET" && /^(inventory(?:\/|$)|products(?:\/|$)|brands(?:\/|$)|categories(?:\/|$)|shipping(?:\/|$)|settings(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$))/.test(apiPathname);
+    const adminRead = !isPaymentTokenAction && /^(admin\/|analytics\/admin\/|banners\/admin(?:\/|$)|chat\/admin\/|users\/admin\/|orders\/admin\/|payments\/admin\/|returns\/admin\/|inventory(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$)|settings(?:\/|$))/.test(apiPathname);
+    const adminMutation = method !== "GET" && /^(inventory(?:\/|$)|products(?:\/|$)|brands(?:\/|$)|categories(?:\/|$)|banners(?:\/|$)|shipping(?:\/|$)|settings(?:\/|$)|coupons(?!\/validate(?:\/|$))(?:\/|$))/.test(apiPathname);
     const requiresAdmin = adminRead || adminMutation;
     if (requiresAccount && (!session || session.user?.isBlocked)) {
         return NextResponse.json({ success: false, message: "Please sign in to continue.", data: null }, { status: 401 });

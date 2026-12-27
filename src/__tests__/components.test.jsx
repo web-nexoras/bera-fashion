@@ -14,6 +14,7 @@ import { ProfileMenu } from "@/components/shared/profile-menu";
 import { ProductForm } from "@/features/admin-dashboard/components/ProductForm";
 import { ManualPayModal } from "@/components/store/manual-pay-modal";
 import { ProductCard } from "@/components/store/product-card";
+import { SupportChatWidget } from "@/components/store/support-chat-widget";
 import { getReviewCount, resolveColorHex } from "@/lib/colors";
 import {
   canTransitionOrderStatus,
@@ -274,18 +275,8 @@ describe("ProductCard stars, visible stock count, and Out of Stock overlay", () 
     );
 
     expect(screen.getByTestId("product-star-rating")).toHaveTextContent("5.0");
-    expect(screen.getByTestId("product-stock-count")).toHaveTextContent("In stock (12)");
+    expect(screen.getByTestId("product-stock-status")).toHaveTextContent("In Stock");
     expect(screen.queryByTestId("product-out-of-stock-overlay")).not.toBeInTheDocument();
-
-    rerender(
-      <ProductCard
-        product={{
-          ...baseProduct,
-          variants: [{ _id: "v1", stock: 3, price: 2450, isActive: true }],
-        }}
-      />,
-    );
-    expect(screen.getByTestId("product-stock-count")).toHaveTextContent("Only 3 left in stock");
 
     rerender(
       <ProductCard
@@ -296,7 +287,7 @@ describe("ProductCard stars, visible stock count, and Out of Stock overlay", () 
       />,
     );
     expect(screen.getByTestId("product-out-of-stock-overlay")).toHaveTextContent("Out of Stock");
-    expect(screen.getByTestId("product-stock-count")).toHaveTextContent("Out of Stock (0)");
+    expect(screen.getByTestId("product-stock-status")).toHaveTextContent("Out of Stock");
   });
 
   it("resolves named fashion colors accurately and reports only actual review counts", () => {
@@ -307,5 +298,82 @@ describe("ProductCard stars, visible stock count, and Out of Stock overlay", () 
 
     expect(getReviewCount({ _id: "6b11bf8da0a7792004b2db5e", totalReviews: 0 })).toBe(0);
     expect(getReviewCount({ totalReviews: 45 })).toBe(45);
+  });
+});
+
+describe("SupportChatWidget", () => {
+  it("opens the floating chat drawer, sends a message, and renders clickable product guidance links", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+      if (String(url).includes("/api/backend/chat/session")) {
+        return {
+          json: async () => ({
+            success: true,
+            data: {
+              session: { _id: "sess-1", status: "ai_active" },
+              messages: [
+                {
+                  _id: "m-welcome",
+                  sender: "ai",
+                  senderName: "BERA Assistant",
+                  text: "Assalamu Alaikum! How can I help you today?",
+                  suggestedProducts: [],
+                },
+              ],
+            },
+          }),
+        };
+      }
+      if (String(url).includes("/api/backend/chat/message")) {
+        return {
+          json: async () => ({
+            success: true,
+            data: {
+              session: { _id: "sess-1", status: "ai_active" },
+              customerMessage: {
+                _id: "m-user-1",
+                sender: "customer",
+                senderName: "Guest",
+                text: "Do you have Maroon Sweater?",
+              },
+              replyMessage: {
+                _id: "m-ai-1",
+                sender: "ai",
+                senderName: "BERA Assistant",
+                text: "Yes! Maroon Merino Sweater is in stock (5 left). Tap below to view & order.",
+                suggestedProducts: [
+                  {
+                    productId: "p-1",
+                    title: "Maroon Merino Sweater",
+                    slug: "maroon-merino-sweater",
+                    price: 1850,
+                    inStock: true,
+                    image: "/images/placeholder.svg",
+                  },
+                ],
+              },
+            },
+          }),
+        };
+      }
+      return { json: async () => ({ success: false }) };
+    });
+
+    render(<SupportChatWidget />);
+
+    const launcher = screen.getByTestId("support-chat-launcher");
+    await user.click(launcher);
+
+    expect(await screen.findByText(/Assalamu Alaikum! How can I help you today/i)).toBeInTheDocument();
+
+    const input = screen.getByLabelText(/Message BERA support/i);
+    await user.type(input, "Do you have Maroon Sweater?");
+    await user.click(screen.getByRole("button", { name: /Send message/i }));
+
+    expect(await screen.findByText(/Maroon Merino Sweater is in stock/i)).toBeInTheDocument();
+    const productLink = screen.getByRole("link", { name: /Maroon Merino Sweater/i });
+    expect(productLink).toHaveAttribute("href", "/products/maroon-merino-sweater");
+
+    fetchMock.mockRestore();
   });
 });
