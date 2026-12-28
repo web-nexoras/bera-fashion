@@ -63,7 +63,9 @@ export function AdminOrderBadgeWatcher() {
     if (unseenCount > previous) {
       const incoming = unseenCount - previous;
       toast.info(
-        incoming === 1 ? "New order received!" : `${incoming} new orders received!`,
+        incoming === 1
+          ? "New order received!"
+          : `${incoming} new orders received!`,
         {
           action: {
             label: "View orders",

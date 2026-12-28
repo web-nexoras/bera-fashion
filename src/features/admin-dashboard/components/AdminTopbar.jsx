@@ -12,7 +12,8 @@ export function AdminTopbar() {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const [search, setSearch] = useState("");
-  const toggleSidebar = () => window.dispatchEvent(new Event(ADMIN_SIDEBAR_TOGGLE));
+  const toggleSidebar = () =>
+    window.dispatchEvent(new Event(ADMIN_SIDEBAR_TOGGLE));
 
   const onSearch = (event) => {
     event.preventDefault();
@@ -58,7 +59,11 @@ export function AdminTopbar() {
             onClick={toggleTheme}
             className="flex size-9 items-center justify-center rounded-xl text-ink-600 transition-colors hover:bg-brand-50 hover:text-brand-700 dark:text-ink-300 dark:hover:bg-ink-800"
           >
-            {theme === "dark" ? <Sun className="size-4 text-[#C9A24B]" /> : <Moon className="size-4" />}
+            {theme === "dark" ? (
+              <Sun className="size-4 text-[#C9A24B]" />
+            ) : (
+              <Moon className="size-4" />
+            )}
           </button>
           <ProfileMenu size="sm" />
         </div>
